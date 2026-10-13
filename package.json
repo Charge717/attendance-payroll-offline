@@ -7,7 +7,8 @@
     "test": "node --test tests/payroll-calculation.test.js",
     "check": "node scripts/check-app.js && node --check tests/payroll-calculation.test.js",
     "i18n:audit": "node scripts/i18n-audit.js",
-    "privacy:audit": "node scripts/privacy-audit.js"
+    "privacy:audit": "node scripts/privacy-audit.js",
+    "release:audit": "node scripts/release-audit.js"
   },
   "keywords": [
     "attendance",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>出勤薪資管理系統 新手操作手冊 v1.9</title>
+<title>出勤薪資管理系統 新手操作手冊 v2.3.0</title>
 <style>
   :root {
     --ink: #172033;
@@ -161,7 +161,7 @@
     <div class="meta">
       <div class="card">
         <span class="label">手冊版本</span>
-        <span class="value">v1.9</span>
+        <span class="value">v2.3.0</span>
       </div>
       <div class="card">
         <span class="label">系統形式</span>
@@ -169,7 +169,7 @@
       </div>
       <div class="card">
         <span class="label">更新日期</span>
-        <span class="value">2026-05-05</span>
+        <span class="value">2026-10-13</span>
       </div>
     </div>
 
@@ -547,7 +547,19 @@
     <h3>Excel 匯出</h3>
     <p>`.xlsx` 匯出適合交給會計或主管覆核。匯出內容包含薪資總表、薪資單、出勤明細與異常清單。</p>
 
-    <h3>JSON 備份</h3>
+    <h3>v2.3 月結保存與鎖定</h3>
+    <p>完成當月薪資核對後，按 <code>保存並鎖定月結</code>。鎖定後，薪資結算、報表、正式薪資單與 Excel 都使用保存的薪資快照；之後修改員工資料或公司規則，不會改寫已保存月份。</p>
+    <ol>
+      <li>先選擇月份，按 <code>計算薪資</code>，確認員工數、應發、扣款與實發總額。</li>
+      <li>按 <code>保存並鎖定月結</code>，確認後保存。</li>
+      <li>若需要修改該月份出勤、假勤或月結調整，按 <code>填寫原因並重新開啟</code>，原因不可空白。</li>
+      <li>修改後重新計算並保存，系統會保留原保存版本與重新開啟原因。</li>
+    </ol>
+    <div class="tipbox">
+      <strong>公司規則生效月份：</strong>若下個月要改上下班時間、加班倍率或假別扣薪比例，請在「公司規則」指定生效月份。較早月份會保留原規則，已鎖定月結也不會被改寫。
+    </div>
+
+    <h3>JSON 備份與復原</h3>
     <p>JSON 是系統完整資料備份。Excel 是報表，不等於完整備份。發薪後請務必再匯出一次 JSON。</p>
 
     <div class="warnbox">
@@ -597,7 +609,7 @@
     </ul>
 
     <div class="footer">
-      本手冊針對目前版本 v1.9 的出勤薪資管理系統撰寫。建議與主程式、變更紀錄、軟體規格書與 JSON 備份一起保存，方便交接與查帳。
+      本手冊針對目前版本 v2.3.0 的出勤薪資管理系統撰寫。建議與主程式、變更紀錄、軟體規格書與 JSON 備份一起保存，方便交接與查帳。
     </div>
   </section>
 </body>
