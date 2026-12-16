@@ -9,12 +9,12 @@ Offline-first attendance and payroll software with a tested Taiwan payroll prese
 [![No Server](https://img.shields.io/badge/server-not%20required-brightgreen.svg)](#quick-start)
 [![Offline First](https://img.shields.io/badge/offline-first-lightblue.svg)](#privacy-and-data)
 [![Taiwan Preset](https://img.shields.io/badge/payroll%20preset-Taiwan%202026-red.svg)](#scope)
-[![Version](https://img.shields.io/badge/version-v2.3.0-informational.svg)](CHANGELOG.md)
+[![Online demo: v2.3.0](https://img.shields.io/badge/version-v2.3.0-informational.svg)](https://charge717.github.io/attendance-payroll-offline/)
 
 <p align="center">
-  <a href="https://charge717.github.io/attendance-payroll-offline/"><strong>Try the demo</strong></a>
+  <a href="https://github.com/Charge717/attendance-payroll-offline/releases/latest"><strong>下載最新離線版 / Download latest offline release</strong></a>
   ·
-  <a href="src/index.html"><strong>Download the single HTML app</strong></a>
+  <a href="https://charge717.github.io/attendance-payroll-offline/"><strong>線上示範 / Online demo (v2.3.0)</strong></a>
   ·
   <a href="docs/README.zh-TW.md">中文說明</a>
   ·
@@ -23,11 +23,29 @@ Offline-first attendance and payroll software with a tested Taiwan payroll prese
 
 > The app runs in your browser. Payroll data is stored locally by default and is not uploaded to any server.
 
-![操作演示](docs/demo.gif)
+## 版本資訊 / Releases
+
+**最新離線版 / Latest offline release: [v2.4.1](https://github.com/Charge717/attendance-payroll-offline/releases/tag/v2.4.1)**
+
+線上示範仍為 v2.3.0。以下新版功能請下載 ZIP 使用。 / The online demo remains on v2.3.0. Download the ZIP to use the newer features below.
+
+### 繁體中文
+
+- **[v2.4.0｜2027 台灣勞健保與資料移轉](https://github.com/Charge717/attendance-payroll-offline/releases/tag/v2.4.0)**：以獨立工作區接收 v2.3 JSON 副本，不覆寫舊資料或已鎖定月結。保險規則依結算月份和險別管理，支援從 Excel 貼上與預覽。內建已核對的一般全時、全月勞保＋就保及雇主勞退表；健保須使用已核對的資料或按月覆寫。
+- **[v2.4.1｜本機備份提醒與資料保護](https://github.com/Charge717/attendance-payroll-offline/releases/tag/v2.4.1)**：預設每 7 天提醒，可改成 15 天、30 天或停用；月結鎖定可另提醒。JSON 下載後需確認檔案存好。讀取異常時停止寫入，不自動上傳或刪除備份。
+
+### English
+
+- **[v2.4.0 — Taiwan 2027 insurance and migration](https://github.com/Charge717/attendance-payroll-offline/releases/tag/v2.4.0):** Import a copy of your v2.3 JSON backup into a separate workspace without overwriting the old data or locked settlements. Manage effective-month tables by insurance type, with Excel paste and preview. Verified full-month labor/employment and employer pension tables are included; health insurance requires verified input or a monthly override.
+- **[v2.4.1 — Local backup reminders and data protection](https://github.com/Charge717/attendance-payroll-offline/releases/tag/v2.4.1):** Choose reminders every 7, 15, or 30 days, or turn them off. Month-end reminders are separate. Confirm that your JSON download was saved; the app blocks writes if it cannot safely read the workspace. It does not upload or delete backups automatically.
+
+**操作指南 / Guides:** [繁中圖解移轉 PDF / Illustrated migration guide](https://github.com/Charge717/attendance-payroll-offline/blob/v2.4.1/docs/v2.4-migration-guide.zh-TW.pdf) · [本機備份與還原 / Backup and recovery guide (Traditional Chinese)](https://github.com/Charge717/attendance-payroll-offline/blob/v2.4.1/docs/v2.4.1-local-recovery.zh-TW.md)
+
+![操作演示（v2.3 示範畫面）](docs/demo.gif)
 
 ## Scope
 
-This project is internationalized at the interface and documentation level, but the built-in payroll preset is Taiwan-focused.
+The interface is currently in Traditional Chinese, with Traditional Chinese and English documentation. The built-in payroll preset is Taiwan-focused.
 
 - The maintained preset is for Taiwan attendance and payroll workflows.
 - Users outside Taiwan should treat the Taiwan preset as a reference implementation.
@@ -93,10 +111,9 @@ The current app interface is Traditional Chinese. English documentation remains 
 
 ## Quick Start
 
-1. Try the hosted demo: [charge717.github.io/attendance-payroll-offline](https://charge717.github.io/attendance-payroll-offline/)
-2. Or download [`src/index.html`](src/index.html).
-3. Open `index.html` in a modern browser.
-4. Use the backup area to load fictional demo data before entering real data.
+1. Download the ZIP from the [latest release](https://github.com/Charge717/attendance-payroll-offline/releases/latest), extract it, and open `index.html` in a modern browser. / 從[最新版](https://github.com/Charge717/attendance-payroll-offline/releases/latest)下載 ZIP，解壓後開啟 `index.html`。
+2. If upgrading, export a JSON backup in your old version first and keep that HTML file. Use the illustrated guide above before importing. / 升級前請先用舊版匯出 JSON 並保留舊版 HTML；匯入前請參考上方圖解手冊。
+3. To explore without upgrading, try the [v2.3.0 hosted demo](https://charge717.github.io/attendance-payroll-offline/) with fictional data only. / 若只想試玩，可使用 [v2.3.0 線上示範](https://charge717.github.io/attendance-payroll-offline/)，請勿輸入正式薪資資料。
 
 ## Development
 
