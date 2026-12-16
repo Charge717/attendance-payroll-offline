@@ -9,7 +9,7 @@ Offline-first attendance and payroll software with a tested Taiwan payroll prese
 [![No Server](https://img.shields.io/badge/server-not%20required-brightgreen.svg)](#quick-start)
 [![Offline First](https://img.shields.io/badge/offline-first-lightblue.svg)](#privacy-and-data)
 [![Taiwan Preset](https://img.shields.io/badge/payroll%20preset-Taiwan%202026-red.svg)](#scope)
-[![Version](https://img.shields.io/badge/version-v2.4.0-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.4.1-informational.svg)](CHANGELOG.md)
 
 <p align="center">
   <a href="https://charge717.github.io/attendance-payroll-offline/"><strong>Try the demo</strong></a>
@@ -81,11 +81,17 @@ Small teams often need a transparent payroll tool that does not require a SaaS s
 - Demo data for safe public testing
 - Privacy audit script to reduce accidental payroll-data commits
 
+### Local Backup Reminders (v2.4.1)
+
+- Choose reminders every 7, 15, or 30 days, or disable periodic reminders. A separate reminder after a monthly settlement is enabled by default.
+- Backup is still a local JSON download. Check that the file is saved, then confirm in the app. There is no background upload, automatic deletion, or change to the v2.4 workspace format.
+- If the browser workspace cannot be read safely, the app blocks writes and offers a raw recovery download when possible. See the [local backup and recovery guide](docs/v2.4.1-local-recovery.zh-TW.md).
+
 ### Taiwan Insurance Update (v2.4)
 
 - v2.4 uses a separate browser workspace. Keep the original HTML and use the old app to export JSON, then choose **從 v2.3 移轉** in an empty v2.4 workspace. The old workspace and locked settlements are not rewritten.
 - For 2027 onward, schedule and review insurance tables by type and effective month; paste tab-separated values from Excel without re-importing payroll data. The app ships verified standard full-month labor + employment insurance and employer pension tables; health insurance requires a verified table or a monthly override. Special cases require manual review.
-- See the [migration, rule setup and rollback guide](docs/v2.4-migration-and-insurance-updates.zh-TW.md).
+- Start with the [illustrated Traditional Chinese migration guide (PDF)](docs/v2.4-migration-guide.zh-TW.pdf). See the [text reference](docs/v2.4-migration-and-insurance-updates.zh-TW.md) for rule setup and rollback details.
 
 ### Saved Monthly Settlements (v2.3)
 

@@ -17,11 +17,16 @@ assert.ok(browser, 'Set CHROMIUM_BIN to a local Chromium, Chrome or Edge executa
 async function exercise() {
   const el = id => document.getElementById(id);
   const expect = (condition, label) => { if (!condition) throw new Error(label); };
+  const wait = async (condition, label) => {
+    for (let i = 0; i < 35 && !condition(); i++) await new Promise(resolve => setTimeout(resolve, 30));
+    expect(condition(), label);
+  };
   const messages = [];
   window.alert = message => messages.push(message);
   window.confirm = message => !message.startsWith('是否先下載');
   const oldKey = 'attendance_mgmt_v2';
   const newKey = 'attendance_mgmt_v4';
+  await wait(() => el('backupInterval').value === '7' && el('backupReminder').hidden, 'weekly default but no reminder for blank workspace');
   const raw = JSON.stringify({
     employees: [{ id: 'fictional', name: '範例員工', type: 'monthly', salary: 40000, insuranceMode: 'table' }],
     attendance: [], insuranceRates: [{ id: 'fixture', effectiveDate: '2026-01-01', minSalary: 0, maxSalary: '', labor: 750, health: 466, retirement: 1800 }]
@@ -66,6 +71,24 @@ async function exercise() {
   saveSelectedSettlement();
   const jan = buildPayrollSnapshots(2027, 1)[0];
   expect(jan.summary.netPay === 39196 && jan.summary.retirement === 1908, 'net excludes employer contribution; honor zero override');
+  await wait(() => !el('backupReminder').hidden && el('backupReminderText').textContent.includes('2027-01 月結已鎖定'), 'month lock offers a backup');
+  el('backupInterval').value = '15';
+  saveBackupSettings();
+  let download;
+  const originalUrl = URL.createObjectURL;
+  const originalClick = HTMLAnchorElement.prototype.click;
+  try {
+    URL.createObjectURL = blob => { download = blob; return originalUrl.call(URL, blob); };
+    // --dump-dom uses virtual time; actual browser disk downloads are exercised separately.
+    HTMLAnchorElement.prototype.click = function () {};
+    el('backupReminder').querySelector('button').click();
+    await wait(() => !el('backupBannerConfirm').hidden, 'download is awaiting manual confirmation');
+    const backup = JSON.parse(await download.text());
+    expect(backup.workspaceVersion === 4 && backup.payrollSettlements.some(row => row.month === '2027-01'), 'backup contains the locked month');
+    expect(getBackupPreferences().confirmed === null && getBackupPreferences().interval === 15, 'download must not confirm saved automatically');
+    el('backupBannerConfirm').click();
+    await wait(() => el('backupReminder').hidden && el('backupStatus').textContent.includes('上次確認存好'), 'confirmed backup hides reminder');
+  } finally { URL.createObjectURL = originalUrl; HTMLAnchorElement.prototype.click = originalClick; }
   const report = buildReportWorkbookData(2027, 1);
   const bytes = buildXlsxBytes(report.sheetNames, report.sheets);
   expect(bytes[0] === 80 && bytes[1] === 75 && report.sheets['薪資總表'][0].勞保 === 804, 'UTF-8 Excel workbook generated');
@@ -83,6 +106,12 @@ async function exercise() {
   expect(JSON.stringify(buildPayrollSnapshots(2027, 1)[0]) === JSON.stringify(jan), 'locked January unchanged');
   expect(JSON.stringify(buildPayrollSnapshots(2026, 12)) === decBefore, 'unlocked December unchanged');
   expect(localStorage.getItem(oldKey) === raw, 'legacy storage unchanged byte-for-byte');
+  localStorage.setItem(newKey, '{corrupt-fixture');
+  getData();
+  expect(!el('workspaceSafety').hidden && el('workspaceUI').hidden && !el('workspaceRescue').hidden, 'damaged storage enters read-only recovery');
+  let blocked = false;
+  try { applyImportedData({ employees: [], attendance: [] }); } catch { blocked = true; }
+  expect(blocked && localStorage.getItem(newKey) === '{corrupt-fixture', 'a corrupted workspace cannot be overwritten');
 }
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'payroll-offline-smoke-'));
@@ -105,7 +134,7 @@ try {
   assert.equal(output.status, 0, output.stderr);
   const result = /<pre id="offline-smoke-result">([^<]*)<\/pre>/.exec(output.stdout)?.[1];
   assert.equal(result, 'OFFLINE-SMOKE-PASSED', `Browser marker: ${result || '(missing)'}; serialized DOM: ${output.stdout.length} bytes`);
-  console.log('Offline browser migration, payroll gates, TSV activation and XLSX generation passed.');
+  console.log('Offline migration, backup export and confirmation, corruption guard, TSV activation and XLSX generation passed.');
 } finally {
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
 }

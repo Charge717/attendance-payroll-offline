@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出勤薪資管理系統 v2.4｜圖解移轉手冊</title>
+<style>
+@page { size: A4; margin: 12mm 13mm 11mm; }
+:root { --ink:#142a3c; --muted:#435a6b; --line:#cbdce2; --teal:#075d65; --paper:#fff; --mint:#e8f4f0; --blue:#e9f2f8; --warn:#8c4305; --warm:#fff3db; }
+* { box-sizing:border-box; }
+body { margin:0; font:11.4pt/1.48 "Noto Sans TC", "Microsoft JhengHei", sans-serif; color:var(--ink); }
+section.page { break-after:page; position:relative; min-height:271mm; padding-bottom:11mm; }
+section.page:last-child { break-after:auto; }
+h1,h2,h3,p,figure { margin:0; }
+h1 { font-size:30pt; font-weight:850; letter-spacing:-.6pt; line-height:1.16; margin:2mm 0 3mm; }
+h2 { font-size:23pt; line-height:1.18; margin:2mm 0 3mm; font-weight:850; }
+h3 { font-size:12pt; margin:0 0 1mm; }
+strong { font-weight:750; }
+code { font:9.5pt Consolas, monospace; background:#eef2f5; padding:.2mm 1mm; border-radius:1mm; }
+.kicker { display:flex; justify-content:space-between; align-items:center; border-top:2.2mm solid var(--teal); padding-top:2.5mm; font-size:9pt; font-weight:750; color:var(--teal); margin-bottom:4mm; }
+.lead { font-size:12pt; color:var(--muted); margin-bottom:4mm; }
+.track { display:grid; grid-template-columns:repeat(4,1fr); gap:2mm; margin:4mm 0 5mm; }
+.track div { background:var(--blue); min-height:18mm; padding:2.3mm; border-radius:2mm; font-size:9.3pt; color:var(--muted); }
+.track b { display:block; color:var(--ink); font-size:11pt; margin-bottom:.8mm; }
+.track span { color:var(--teal); margin-right:1mm; }
+.stack { margin:3mm 0 4mm; padding:0; list-style:none; }
+.stack li { display:grid; grid-template-columns:6mm 1fr; gap:2mm; align-items:start; margin:0 0 2mm; }
+.num { display:inline-grid; place-items:center; background:var(--teal); color:white; width:6mm; height:6mm; border-radius:50%; font-size:9pt; font-weight:750; }
+.shot { border:1px solid var(--line); border-radius:2mm; overflow:hidden; margin:3mm 0 4mm; background:#f4f7f9; break-inside:avoid; }
+.shot img { display:block; width:100%; height:auto; margin:auto; }
+.shot.resize img { max-height:105mm; width:auto; max-width:100%; }
+figcaption { padding:1.5mm 2.5mm; font-size:9pt; color:var(--muted); border-top:1px solid var(--line); background:white; }
+.box { border-left:1.1mm solid var(--teal); background:var(--mint); padding:3mm 3.5mm; margin:3mm 0; }
+.box.warn { border-color:#c16a18; color:#653500; background:var(--warm); }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:3mm; margin:3mm 0; }
+.grid2 article { padding:2.6mm 3mm; background:var(--blue); border:1px solid var(--line); border-radius:2mm; }
+.grid2 article:nth-child(2) { background:var(--mint); }
+.check { margin:2mm 0; padding:0; list-style:none; }
+.check li { margin-bottom:1.6mm; display:grid; grid-template-columns:5mm 1fr; }
+.check li::before { content:""; width:3mm; height:3mm; border:.35mm solid var(--teal); border-radius:.6mm; margin-top:1.3mm; }
+.foot { position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); color:var(--muted); font-size:8.5pt; padding-top:1.6mm; }
+@media screen { body { background:#dce6e9; padding:12mm 0; } .page { background:var(--paper); width:184mm; margin:0 auto 10mm; outline:7mm solid white; } }
+@media print { * { print-color-adjust:exact; -webkit-print-color-adjust:exact; } }
+</style>
+</head>
+<body>
+<section class="page">
+  <header class="kicker"><span>出勤薪資管理系統｜繁體中文</span><span>v2.3 → v2.4.0</span></header>
+  <h1>圖解移轉手冊</h1>
+  <p class="lead">先從舊版匯出，再把資料複製到新版。<strong>不直接替換舊 HTML，也不覆寫舊版資料。</strong></p>
+  <div class="track" aria-label="移轉流程">
+    <div><b><span>01</span>舊版匯出</b>取得 JSON 備份</div>
+    <div><b><span>02</span>新版移轉</b>空白工作區建立副本</div>
+    <div><b><span>03</span>核對資料</b>先看舊月結，再試算</div>
+    <div><b><span>04</span>切換作業</b>新版備份後才開始</div>
+  </div>
+  <h3>第 1 步　從舊版匯出 JSON</h3>
+  <ol class="stack">
+    <li><span class="num">1</span><div>用原來的瀏覽器和原本的 v2.3 HTML 開啟舊版，確認看得到舊資料。進入 <strong>「備份管理」</strong>。</div></li>
+    <li><span class="num">2</span><div>在<strong>「匯出備份」</strong>按<strong>「匯出 JSON」</strong>。保留原始備份檔與舊版 HTML，也留一份已核對的月結報表作比對。</div></li>
+  </ol>
+  <figure class="shot"><img src="screenshots/v2.4-migration/01-old-export.png" alt="v2.3 實際畫面：備份管理與匯出 JSON 按鈕"><figcaption>圖 1　v2.3「備份管理」：由左側卡片匯出 JSON。</figcaption></figure>
+  <aside class="box warn"><strong>要用 JSON，不是 Excel。</strong> Excel 報表可用來對帳，不能用來搬資料。備份含員工與薪資資訊，請放在有存取權限的位置；不要清除原瀏覽器資料。</aside>
+  <footer class="foot"><span>正式移轉請使用自己的原始備份｜手冊畫面皆為示範</span><span>01 / 05</span></footer>
+</section>
+<section class="page">
+  <header class="kicker"><span>升級移轉｜新版建立副本</span><span>第 2 步</span></header>
+  <h2>在新版選「從 v2.3 移轉」</h2>
+  <p class="lead">解壓縮新版 ZIP，從解壓後的資料夾開啟 <code>index.html</code>，確認畫面是 <strong>v2.4.0</strong>。舊版和新版可並存，但核對完只用一邊記帳。</p>
+  <ol class="stack">
+    <li><span class="num">1</span><div>點<strong>「備份管理」</strong>。</div></li>
+    <li><span class="num">2</span><div>選<strong>「選擇 v2.3 JSON 移轉」</strong>，開啟剛才匯出的檔案。</div></li>
+    <li><span class="num">3</span><div>比對預覽內的員工、出勤、假勤、月結修訂版、舊參考列與月份。數量正確才確認；成功會顯示「移轉完成」。</div></li>
+  </ol>
+  <figure class="shot"><img src="screenshots/v2.4-migration/02-new-migration.png" alt="v2.4 實際畫面：備份管理、v2.3 移轉選檔及匯入預覽"><figcaption>圖 2　v2.4：上方是移轉筆數預覽；用專用的 v2.3 移轉入口，不用「匯入還原」。</figcaption></figure>
+  <div class="grid2">
+    <article><h3>新版看起來是空的？</h3><p>這是獨立工作區，不代表舊資料消失。回到原路徑和原瀏覽器開啟舊版確認。</p></article>
+    <article><h3>顯示「新版已有資料」？</h3><p>先停止，不要點「清除全部資料」。「匯入還原」是覆蓋新版的功能，不是合併。</p></article>
+  </div>
+  <footer class="foot"><span>移轉只在空白的新版工作區進行</span><span>02 / 05</span></footer>
+</section>
+<section class="page">
+  <header class="kicker"><span>升級移轉｜核對後才上線</span><span>第 3、4 步</span></header>
+  <h2>先核對舊月，再試算新月</h2>
+  <div class="grid2">
+    <article><h3>2026/12｜沿用舊制</h3><p>對照原版的月結、實發合計及個別勞健保扣款。已鎖定月份應保留原金額與修訂版。</p></article>
+    <article><h3>2027/01｜試算新制</h3><p>啟用已確認的新版保險表後，按官方表或當月繳款資料核對。顯示「待核對」時先處理，不要發薪。</p></article>
+  </div>
+  <ol class="stack">
+    <li><span class="num">1</span><div>在<strong>「薪資結算」</strong>選舊月份，按<strong>「計算薪資」</strong>查看保存結果。不要為了核對而重開舊月結。</div></li>
+    <li><span class="num">2</span><div>查看鎖定狀態和修訂版數量。報表、薪資單或 Excel 的歷史金額應與舊版一致。</div></li>
+  </ol>
+  <figure class="shot"><img src="screenshots/v2.4-migration/03-check-settlement.png" alt="薪資結算實際畫面，展示已保存並鎖定的 2026 年 12 月月結及修訂版本"><figcaption>圖 3　核對已鎖定月份。圖中員工與金額都是虛構範例。</figcaption></figure>
+  <h3>正式切換前的最後檢查</h3>
+  <ul class="check"><li>員工、出勤、假勤、已鎖定月份與修訂數都對得上。</li><li>新版再匯出一份 JSON；確認同事只用新版記帳，不再雙邊輸入。</li></ul>
+  <aside class="box warn"><strong>需要回退？</strong> 新版還沒新增資料，可直接開原版。若已新增出勤或月結，先匯出新版 JSON、盤點差異後再決定補登；不要將新版 JSON 匯回舊版。</aside>
+  <footer class="foot"><span>未鎖定的舊月份沒有快照，日後修改原始資料可能變動</span><span>03 / 05</span></footer>
+</section>
+<section class="page">
+  <header class="kicker"><span>2027 保險｜首次設定</span><span>版本、日期與核對</span></header>
+  <h2>分開啟用勞保、健保與勞退</h2>
+  <p class="lead">到<strong>「員工管理」</strong>頁，展開<strong>「2027 起｜保險規則版本與員工投保級距」</strong>。各險別以<strong>結算月份</strong>選版本；不用更改公司規則，也不用修改 2026 參考表。</p>
+  <ol class="stack">
+    <li><span class="num">1</span><div>先選<strong>勞保＋就保</strong>或<strong>勞退</strong>，這兩項要<strong>分開</strong>設定。官方表的首次生效月份為 <strong>2027-01</strong>。</div></li>
+    <li><span class="num">2</span><div>按<strong>「帶入已查證的 2027 勞保／勞退表」</strong>，確認畫面顯示資料來源及級距預覽。</div></li>
+    <li><span class="num">3</span><div>核對後勾選來源確認，再按<strong>「新增並排定版本」</strong>。畫面顯示「已排定」才會套用。</div></li>
+  </ol>
+  <figure class="shot resize"><img src="screenshots/v2.4-migration/04-rule-preview.png" alt="2027 勞保就保版本表單、官方表預覽及新增並排定版本按鈕"><figcaption>圖 4　2027/01 勞保＋就保的正式表預覽。已排定版本不覆蓋，後續新增版本。</figcaption></figure>
+  <aside class="box warn"><strong>健保不套用草案。</strong> 沒有已確認的健保表時，到「報表中心 → 月結手動項目」填入當月實際金額；空白不是零。有待核對項目時不能鎖定或正式輸出。</aside>
+  <footer class="foot"><span>一般全時、全月加保為自動化範圍；特殊情況逐月核對</span><span>04 / 05</span></footer>
+</section>
+<section class="page">
+  <header class="kicker"><span>日後維護｜自己貼表，不用重灌</span><span>Excel 模板</span></header>
+  <h2>用 Excel 貼上下一份正式級距表</h2>
+  <ol class="stack">
+    <li><span class="num">1</span><div>選險別，按<strong>「下載 TSV 模板」</strong>用 Excel 開啟，或按<strong>「複製上一版本為草稿」</strong>。填新生效月份、名稱及官方來源。</div></li>
+    <li><span class="num">2</span><div>填官方完整級距；在 Excel 選取<strong>表頭和整塊資料</strong>，複製後貼入「從 Excel 貼上兩欄」。只貼值，不貼公式。</div></li>
+    <li><span class="num">3</span><div>按<strong>「驗證與預覽」</strong>，核對差異後再勾選確認並排定。未排定的草稿只在目前頁面，離開前請保留自己的試算表。</div></li>
+  </ol>
+  <figure class="shot"><img src="screenshots/v2.4-migration/05-paste-template.png" alt="規則表的 Excel TSV 貼上區、下載模板、複製草稿及驗證預覽按鈕"><figcaption>圖 5　範例欄位：「月投保薪資」與「員工全月自付額」。請依該險別自己的模板完整貼上。</figcaption></figure>
+  <h3>設定員工實際申報級距</h3>
+  <p>在同頁下方選員工與生效月份，填<strong>已申報級距</strong>、確認適用資格，再按「保存生效月份設定」。不要把底薪或時薪當級距。</p>
+  <figure class="shot"><img src="screenshots/v2.4-migration/06-employee-tier.png" alt="員工已申報級距、個別險別欄位、資格確認及保存按鈕"><figcaption>圖 6　只填適用的險別。眷屬、時薪／部分工時、月中加退保等例外用當月覆寫。</figcaption></figure>
+  <aside class="box"><strong>兩個入口不要混用：</strong>貼表只更新保險規則；人員和出勤資料的移轉或還原都在「備份管理」。</aside>
+  <footer class="foot"><span>出勤薪資管理系統 v2.4.0｜繁中圖解移轉手冊</span><span>05 / 05</span></footer>
+</section>
+</body>
+</html>

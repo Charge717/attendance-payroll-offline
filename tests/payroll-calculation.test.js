@@ -3,11 +3,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const { webcrypto } = require('node:crypto');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const APP_PATH = path.join(PROJECT_ROOT, 'src', 'index.html');
 const STORAGE_KEY = 'attendance_mgmt_v4';
 const LEGACY_KEY = 'attendance_mgmt_v2';
+const BACKUP_KEY = STORAGE_KEY + '_backup_reminder';
 
 function createElementStub(id = '') {
   return {
@@ -101,7 +103,10 @@ function loadApp() {
         }
       )
     },
-    Blob: class Blob {},
+    Blob,
+    TextEncoder,
+    crypto: webcrypto,
+    setTimeout,
     FileReader: class FileReader {},
     URL: {
       createObjectURL() {
@@ -221,10 +226,12 @@ test('storage failure during restore preserves active data', () => {
   const app = loadApp(); const emp = settlementEmployee();
   seedData(app, { employees: [emp] });
   const original = app.localStorage.getItem(STORAGE_KEY);
+  app.localStorage.setItem(STORAGE_KEY + '_before_import', 'previous recovery');
   const write = app.localStorage.setItem;
   app.localStorage.setItem = (key, value) => { if (key === STORAGE_KEY) throw new Error('Quota exceeded'); write(key, value); };
   assert.throws(() => app.applyImportedData({ employees: [], attendance: [] }), /Quota/);
   assert.equal(app.localStorage.getItem(STORAGE_KEY), original);
+  assert.equal(app.localStorage.getItem(STORAGE_KEY + '_before_import'), 'previous recovery');
 });
 
 test('fresh installations and settlement backup round trips preserve new structures', () => {
@@ -361,6 +368,147 @@ test('TSV validates explicit coverage, rejects formulas and does not override or
   app.saveData(data);
   assert.equal(app.buildPayrollSnapshots(2027, 1)[0].summary.health, 479);
   assert.match(app.buildPayrollSnapshots(2027, 2)[0].summary.insurancePending.health, /不在此版本/);
+});
+
+test('backup reminders default to weekly, honor 15/30 days, and skip clean or empty data', () => {
+  const app = loadApp();
+  const now = Date.parse('2027-01-20T00:00:00Z');
+  const day = 86400000;
+  const old = 'a'.repeat(64);
+  const current = 'b'.repeat(64);
+  const data = { ...app.createEmptyData(), employees: [settlementEmployee()] };
+  const decide = (prefs, digest = current, fixture = data) => app.evaluateBackupReminder(app.normalizeBackupPreferences(prefs), digest, fixture, now);
+  assert.equal(decide(undefined, current, app.createEmptyData()).reason, '');
+  assert.equal(app.getBackupPreferences().interval, 7);
+  assert.equal(decide(undefined).reason, 'periodic');
+  for (const interval of [7, 15, 30]) {
+    const confirmed = { digest: old, capturedAt: now - interval * day, confirmedAt: now - interval * day };
+    assert.equal(decide({ interval, confirmed }).reason, 'periodic');
+    assert.equal(decide({ interval, confirmed: { ...confirmed, confirmedAt: confirmed.confirmedAt + 1 } }).reason, '');
+    assert.equal(decide({ interval, confirmed }, old).changed, false);
+  }
+  assert.equal(decide({ interval: 0 }).reason, '');
+  assert.equal(decide({ snoozeUntil: now + 1, snoozedAt: now - 1 }).reason, '');
+  assert.equal(decide({ snoozeUntil: now, snoozedAt: now - 1 }).reason, 'periodic');
+});
+
+test('locking a newer month prompts independently of the periodic interval and older snooze', () => {
+  const app = loadApp();
+  const now = Date.parse('2027-02-01T01:00:00Z');
+  const data = { ...app.createEmptyData(), payrollSettlements: [{ status: 'locked', month: '2027-01',
+    revisions: [{ savedAt: new Date(now - 1000).toISOString() }] }] };
+  const confirmed = { digest: 'a'.repeat(64), capturedAt: now - 2000, confirmedAt: now - 500 };
+  const prefs = app.normalizeBackupPreferences({ interval: 0, confirmed, snoozedAt: now - 1500, snoozeUntil: now + 500 });
+  const decide = (settings, digest = 'b'.repeat(64)) => app.evaluateBackupReminder(settings, digest, data, now);
+  assert.equal(decide(prefs).reason, 'settlement');
+  assert.equal(decide(prefs).month, '2027-01');
+  assert.equal(decide({ ...prefs, afterSettlement: false }).reason, '');
+  assert.equal(decide({ ...prefs, snoozedAt: now - 500 }).reason, '');
+  assert.equal(decide(prefs, confirmed.digest).reason, '');
+  app.postponeBackup('tomorrow', now);
+  const tomorrow = new Date(now);
+  tomorrow.setHours(24, 0, 0, 0);
+  assert.equal(app.getBackupPreferences().snoozeUntil, tomorrow.getTime());
+  app.postponeBackup('later', now);
+  assert.equal(app.getBackupPreferences().snoozeUntil, now + 3600000);
+});
+
+test('export creates a full JSON download, confirms only the captured version, and leaves original storage alone', async () => {
+  const app = loadApp();
+  const emp = settlementEmployee();
+  seedData(app, { employees: [emp] });
+  app.savePayrollSettlement(2026, 12);
+  app.localStorage.setItem(LEGACY_KEY, 'old workspace bytes');
+  const oldData = app.localStorage.getItem(STORAGE_KEY);
+  const oldDigest = await app.backupDigest(oldData);
+  let blob;
+  app.URL.createObjectURL = value => { blob = value; return 'blob:test'; };
+  assert.equal(app.confirmBackupSaved(), false);
+  assert.equal(app.exportData(), true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(app.getBackupPreferences().confirmed, null);
+  assert.equal(app.getBackupPreferences().pending.digest, oldDigest);
+  assert.equal(app.localStorage.getItem(STORAGE_KEY), oldData);
+  const exported = JSON.parse(await blob.text());
+  assert.equal(exported.workspaceVersion, 4);
+  assert.equal(exported.employees[0].id, emp.id);
+  assert.equal(exported.payrollSettlements[0].revisions.length, 1);
+  assert.equal(Object.hasOwn(exported, 'pending'), false);
+  const edited = app.getData();
+  edited.employees[0].note = 'changed after export';
+  app.saveData(edited);
+  assert.equal(app.confirmBackupSaved(), true);
+  assert.equal(app.getBackupPreferences().confirmed.digest, oldDigest);
+  assert.equal(app.getBackupPreferences().pending, null);
+  const newDigest = await app.backupDigest(app.localStorage.getItem(STORAGE_KEY));
+  assert.equal(app.evaluateBackupReminder(app.getBackupPreferences(), newDigest, app.getData()).changed, true);
+  assert.equal(app.localStorage.getItem(LEGACY_KEY), 'old workspace bytes');
+  assert.doesNotMatch(app.localStorage.getItem(BACKUP_KEY), /Settlement Example/);
+});
+
+test('restricted reminder storage does not alter payroll and can still record confirmation for this session', async () => {
+  const app = loadApp();
+  seedData(app, { employees: [settlementEmployee()] });
+  const raw = app.localStorage.getItem(STORAGE_KEY);
+  const set = app.localStorage.setItem;
+  app.localStorage.setItem = (key, val) => { if (key === BACKUP_KEY) throw new Error('full'); set(key, val); };
+  assert.equal(app.exportData(), true);
+  await app.backupDigest(raw);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(app.getBackupPreferences().pending);
+  assert.equal(app.confirmBackupSaved(), true);
+  assert.ok(app.getBackupPreferences().confirmed);
+  assert.equal(app.localStorage.getItem(BACKUP_KEY), null);
+  assert.equal(app.localStorage.getItem(STORAGE_KEY), raw);
+});
+
+test('corrupt or unsupported workspace freezes writes and raw recovery is byte-preserving', async () => {
+  for (const bad of ['', '{broken', '{"employees":{}}', '{"workspaceVersion":9,"employees":[],"attendance":[]}']) {
+    const app = loadApp();
+    app.localStorage.setItem(STORAGE_KEY, bad);
+    app.localStorage.setItem(STORAGE_KEY + '_before_import', 'original recovery');
+    const replacement = { employees: [settlementEmployee()], attendance: [] };
+    let blob;
+    app.URL.createObjectURL = value => { blob = value; return 'blob:test'; };
+    assert.equal(app.getData().employees.length, 0);
+    assert.equal(app.document.getElementById('workspaceUI').hidden, true);
+    assert.equal(app.document.getElementById('workspaceRescue').hidden, false);
+    for (const action of [() => app.saveData(replacement), () => app.applyLegacyMigration(replacement),
+      () => app.applyImportedData(replacement), () => app.exportData(), () => app.clearAllData()])
+      assert.throws(action, /本機資料格式異常/);
+    assert.equal(app.localStorage.getItem(STORAGE_KEY), bad);
+    assert.equal(app.localStorage.getItem(STORAGE_KEY + '_before_import'), 'original recovery');
+    app.exportRecoveryRaw();
+    assert.equal(await blob.text(), bad);
+  }
+});
+
+test('browser storage failures do not fall back to a writable empty workspace', () => {
+  const app = loadApp();
+  const get = app.localStorage.getItem;
+  app.localStorage.getItem = key => {
+    if (key === STORAGE_KEY) throw new Error('Storage disabled');
+    return get(key);
+  };
+  assert.throws(() => app.saveData({ employees: [], attendance: [] }), /拒絕讀取/);
+  assert.equal(app.document.getElementById('workspaceUI').hidden, true);
+  assert.equal(app.document.getElementById('workspaceRescue').hidden, true);
+  assert.equal(app.localStorage.getItem(STORAGE_KEY + '_before_import'), null);
+});
+
+test('employee names and notes remain text in employee, report, and payslip views', () => {
+  const app = loadApp();
+  const emp = { ...settlementEmployee(), name: '<b>名字</b>', note: '<i>註記</i>' };
+  seedData(app, { employees: [emp] });
+  app.renderEmployees();
+  assert.match(app.document.getElementById('empTbody').innerHTML, /&lt;b&gt;名字&lt;\/b&gt;/);
+  app.document.getElementById('reportMonth').value = '2026-12';
+  app.renderReports();
+  assert.match(app.document.getElementById('reportResult').innerHTML, /&lt;i&gt;註記&lt;\/i&gt;/);
+  const html = app.buildPayslipPrintHtml(app.buildPayrollSnapshots(2026, 12)[0]);
+  assert.match(html, /&lt;b&gt;名字&lt;\/b&gt;/);
+  assert.match(html, /&lt;i&gt;註記&lt;\/i&gt;/);
+  assert.doesNotMatch(html, /<i>註記<\/i>/);
 });
 
 test('paid half-day bereavement leave covers the morning absence and prevents tardiness deduction', () => {
