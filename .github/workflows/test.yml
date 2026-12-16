@@ -19,6 +19,9 @@ jobs:
       - name: Syntax check
         run: npm run check
 
+      - name: Release version audit
+        run: npm run release:audit
+
       - name: i18n audit
         run: npm run i18n:audit
 

@@ -9,7 +9,7 @@ Offline-first attendance and payroll software with a tested Taiwan payroll prese
 [![No Server](https://img.shields.io/badge/server-not%20required-brightgreen.svg)](#quick-start)
 [![Offline First](https://img.shields.io/badge/offline-first-lightblue.svg)](#privacy-and-data)
 [![Taiwan Preset](https://img.shields.io/badge/payroll%20preset-Taiwan%202026-red.svg)](#scope)
-[![Version](https://img.shields.io/badge/version-v2.3.0-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.4.0-informational.svg)](CHANGELOG.md)
 
 <p align="center">
   <a href="https://charge717.github.io/attendance-payroll-offline/"><strong>Try the demo</strong></a>
@@ -81,6 +81,12 @@ Small teams often need a transparent payroll tool that does not require a SaaS s
 - Demo data for safe public testing
 - Privacy audit script to reduce accidental payroll-data commits
 
+### Taiwan Insurance Update (v2.4)
+
+- v2.4 uses a separate browser workspace. Keep the original HTML and use the old app to export JSON, then choose **從 v2.3 移轉** in an empty v2.4 workspace. The old workspace and locked settlements are not rewritten.
+- For 2027 onward, schedule and review insurance tables by type and effective month; paste tab-separated values from Excel without re-importing payroll data. The app ships verified standard full-month labor + employment insurance and employer pension tables; health insurance requires a verified table or a monthly override. Special cases require manual review.
+- See the [migration, rule setup and rollback guide](docs/v2.4-migration-and-insurance-updates.zh-TW.md).
+
 ### Saved Monthly Settlements (v2.3)
 
 - Save and lock payroll results; reports, payslips and spreadsheets use the saved results.
@@ -109,6 +115,9 @@ npm run privacy:audit
 
 # i18n compatibility audit
 npm run i18n:audit
+
+# Offline end-to-end smoke test with local Chromium / Edge
+npm run test:browser
 ```
 
 ## Project Structure

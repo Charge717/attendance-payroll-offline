@@ -6,7 +6,8 @@ const vm = require('node:vm');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const APP_PATH = path.join(PROJECT_ROOT, 'src', 'index.html');
-const STORAGE_KEY = 'attendance_mgmt_v2';
+const STORAGE_KEY = 'attendance_mgmt_v4';
+const LEGACY_KEY = 'attendance_mgmt_v2';
 
 function createElementStub(id = '') {
   return {
@@ -236,6 +237,130 @@ test('fresh installations and settlement backup round trips preserve new structu
   assert.doesNotThrow(() => app.validateImportData(JSON.parse(saved)));
   app.applyImportedData(JSON.parse(saved));
   assert.equal(app.buildPayrollSnapshots(2026, 10)[0].summary.netPay, 30000);
+});
+
+test('v2.4 migration copies records, revisions and locked outputs without writing to v2.3', () => {
+  const baseline = loadApp();
+  const emp = { ...settlementEmployee(), insuranceMode: 'table' };
+  seedData(baseline, { employees: [emp], insuranceRates: baseline.buildOfficialInsuranceRates(2026) });
+  baseline.savePayrollSettlement(2026, 11);
+  baseline.reopenPayrollSettlement(2026, 11, 'fixture');
+  baseline.savePayrollSettlement(2026, 11);
+  const raw = JSON.parse(JSON.stringify(baseline.getData()));
+  for (const name of ['workspaceVersion', 'insuranceProfiles', 'insuranceRuleVersions']) delete raw[name];
+  const oldText = JSON.stringify(raw);
+  const app = loadApp();
+  app.localStorage.setItem(LEGACY_KEY, oldText);
+  app.localStorage.setItem(LEGACY_KEY + '_before_import', 'untouched recovery');
+  assert.equal(app.getData().employees.length, 0);
+  assert.equal(app.prepareLegacyMigration(raw).payrollSettlements[0].revisions.length, 2);
+  assert.equal(app.localStorage.getItem(STORAGE_KEY), null);
+  app.applyLegacyMigration(raw);
+  const saved = JSON.parse(app.localStorage.getItem(STORAGE_KEY));
+  for (const field of Object.keys(raw)) assert.deepEqual(saved[field], raw[field]);
+  assert.throws(() => app.applyLegacyMigration(raw), /新版已有/);
+  const data = app.getData();
+  app.scheduleInsuranceRule(data, app.builtinInsuranceRule('labor'));
+  app.scheduleInsuranceRule(data, app.builtinInsuranceRule('retirement'));
+  app.saveData(data);
+  assert.equal(app.localStorage.getItem(LEGACY_KEY), oldText);
+  assert.equal(app.localStorage.getItem(LEGACY_KEY + '_before_import'), 'untouched recovery');
+  assert.equal(JSON.stringify(app.buildPayrollSnapshots(2026, 12)), JSON.stringify(baseline.buildPayrollSnapshots(2026, 12)));
+  assert.equal(JSON.stringify(app.buildReportWorkbookData(2026, 11)), JSON.stringify(baseline.buildReportWorkbookData(2026, 11)));
+  assert.equal(app.buildPayslipPrintHtml(app.buildPayrollSnapshots(2026, 11)[0]),
+    baseline.buildPayslipPrintHtml(baseline.buildPayrollSnapshots(2026, 11)[0]));
+});
+
+test('legacy migration refuses malformed data, v2.4 files and quota errors without partial writes', () => {
+  const app = loadApp();
+  const legacy = { employees: [settlementEmployee()], attendance: [] };
+  app.localStorage.setItem(LEGACY_KEY, JSON.stringify(legacy));
+  assert.throws(() => app.applyLegacyMigration({ ...legacy, attendance: {} }), /陣列/);
+  assert.throws(() => app.applyLegacyMigration({ ...legacy, workspaceVersion: 4 }), /v2.3/);
+  const write = app.localStorage.setItem;
+  app.localStorage.setItem = (key, value) => { if (key === STORAGE_KEY) throw new Error('Quota exceeded'); write(key, value); };
+  assert.throws(() => app.applyLegacyMigration(legacy), /Quota/);
+  assert.equal(app.localStorage.getItem(STORAGE_KEY), null);
+  assert.equal(app.localStorage.getItem(LEGACY_KEY), JSON.stringify(legacy));
+});
+
+test('2027 tables use official exact declared tiers, leave health pending, accept zero override and exclude pension from deductions', () => {
+  const app = loadApp();
+  const emp = { ...settlementEmployee(), insuranceMode: 'table', salary: 50000 };
+  seedData(app, { employees: [emp] });
+  const data = app.getData();
+  app.scheduleInsuranceRule(data, app.builtinInsuranceRule('labor'));
+  app.scheduleInsuranceRule(data, app.builtinInsuranceRule('retirement'));
+  app.scheduleInsuranceProfile(data, { empId: emp.id, effectiveMonth: '2027-01', fullTime: true,
+    wages: { labor: 30900, health: 30900, retirement: 31800 } });
+  app.saveData(data);
+  let snapshot = app.buildPayrollSnapshots(2027, 1)[0];
+  assert.equal(snapshot.summary.labor, 804);
+  assert.equal(snapshot.summary.retirement, 1908);
+  assert.match(snapshot.summary.insurancePending.health, /尚無/);
+  assert.throws(() => app.savePayrollSettlement(2027, 1), /保險待核對/);
+  assert.throws(() => app.buildReportWorkbookData(2027, 1), /保險待核對/);
+  app.document.getElementById('payMonth').value = '2027-01';
+  app.calculatePayroll();
+  assert.match(app.document.getElementById('payrollResult').innerHTML, /待核對/);
+  data.monthlyPayrollAdjustments.push({ empId: emp.id, month: '2027-01', healthOverride: 0 });
+  app.saveData(data);
+  snapshot = app.savePayrollSettlement(2027, 1).snapshots[0];
+  assert.equal(snapshot.summary.health, 0);
+  assert.equal(snapshot.summary.netPay, 50000 - 804);
+  assert.equal(snapshot.summary.insuranceDetail.health.description, '當月覆寫');
+  const next = app.getData();
+  app.scheduleInsuranceProfile(next, { empId: emp.id, effectiveMonth: '2027-02', fullTime: true,
+    wages: { labor: 31800, retirement: 30900 } });
+  app.saveData(next);
+  assert.equal(app.buildPayrollSnapshots(2027, 1)[0].summary.labor, 804);
+  assert.equal(app.buildPayrollSnapshots(2027, 2)[0].summary.labor, 827);
+  assert.equal(app.buildPayrollSnapshots(2027, 2)[0].summary.retirement, 1854);
+  const workbook = app.buildReportWorkbookData(2027, 1);
+  assert.match(workbook.sheets['薪資總表'][0].保險版本及級距, /30900/);
+  const restore = loadApp();
+  restore.applyImportedData(JSON.parse(JSON.stringify(app.getData())));
+  assert.equal(JSON.stringify(restore.buildPayrollSnapshots(2027, 1)), JSON.stringify(app.buildPayrollSnapshots(2027, 1)));
+});
+
+test('unsupported payroll scenarios require overrides even when profiles or server tables exist', () => {
+  const app = loadApp();
+  const emp = { ...settlementEmployee(), insuranceMode: 'table', type: 'hourly', salary: 200 };
+  seedData(app, { employees: [emp] });
+  const data = app.getData();
+  app.scheduleInsuranceRule(data, app.builtinInsuranceRule('labor'));
+  app.scheduleInsuranceProfile(data, { empId: emp.id, effectiveMonth: '2027-01', fullTime: true, wages: { labor: 30900 } });
+  app.saveData(data);
+  const get = draft => app.getEmployeeInsuranceDeduction(draft, '2027-01-01');
+  for (const draft of [emp, { ...emp, type: 'monthly', start: '2027-01-02' },
+    { ...emp, type: 'monthly', disabilityLevel: 'mild' }]) assert.match(get(draft).pending.labor, /人工情境/);
+  const next = app.getData();
+  app.scheduleInsuranceProfile(next, { empId: emp.id, effectiveMonth: '2027-01', fullTime: true, wages: { labor: 30901 } });
+  app.saveData(next);
+  assert.match(get({ ...emp, type: 'monthly' }).pending.labor, /不在此版本/);
+});
+
+test('TSV validates explicit coverage, rejects formulas and does not override or fall back when a later version lacks a prior tier', () => {
+  const app = loadApp();
+  const kind = 'health';
+  const header = '月投保金額\t本人全月自付額\r\n';
+  assert.throws(() => app.parseInsuranceRuleTsv(kind, '錯欄\t金額\n30900\t1'), /表頭/);
+  assert.throws(() => app.parseInsuranceRuleTsv(kind, header + '30900\t=1+2'), /整數/);
+  const rows = app.parseInsuranceRuleTsv(kind, '\uFEFF' + header + '30,900\t479\r\n31800\t493');
+  const rule = { kind, effectiveMonth: '2027-01', title: '測試用，非正式', source: '虛構來源', expected: [30900, 31800], rows };
+  assert.throws(() => app.validateInsuranceRule({ ...rule, rows: [rows[0], rows[0]] }), /重複/);
+  assert.throws(() => app.validateInsuranceRule({ ...rule, rows: [rows[0]] }), /缺漏/);
+  const emp = { ...settlementEmployee(), insuranceMode: 'table' };
+  seedData(app, { employees: [emp] });
+  const data = app.getData();
+  app.scheduleInsuranceRule(data, rule);
+  assert.throws(() => app.scheduleInsuranceRule(data, rule), /不可覆蓋/);
+  assert.throws(() => app.validateInsuranceRule({ ...rule, effectiveMonth: '2027-02-15' }), /生效月份/);
+  app.scheduleInsuranceRule(data, { ...rule, effectiveMonth: '2027-02', expected: [31800], rows: [rows[1]] });
+  app.scheduleInsuranceProfile(data, { empId: emp.id, effectiveMonth: '2027-01', fullTime: true, wages: { health: 30900 } });
+  app.saveData(data);
+  assert.equal(app.buildPayrollSnapshots(2027, 1)[0].summary.health, 479);
+  assert.match(app.buildPayrollSnapshots(2027, 2)[0].summary.insurancePending.health, /不在此版本/);
 });
 
 test('paid half-day bereavement leave covers the morning absence and prevents tardiness deduction', () => {

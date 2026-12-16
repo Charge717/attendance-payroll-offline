@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>出勤薪資管理系統 v2.3.0</title>
+<title>出勤薪資管理系統 v2.4.0</title>
 <style id="bootstrap-offline">
 @charset "UTF-8";/*!
  * Bootstrap  v5.3.2 (https://getbootstrap.com/)
@@ -127,7 +127,7 @@
   <span class="navbar-brand"><i class="bi bi-calendar2-check me-2"></i>出勤薪資管理系統</span>
   <span class="text-white-50 small" id="todayDisplay"></span>
   <span class="text-white-50 small" style="font-size:0.78rem;letter-spacing:0.03em;">
-    <i class="bi bi-code-slash me-1" style="opacity:0.6"></i>Dev&nbsp;<strong class="text-white" style="opacity:0.85">貓落去 v2.3.0</strong>
+    <i class="bi bi-code-slash me-1" style="opacity:0.6"></i>Dev&nbsp;<strong class="text-white" style="opacity:0.85">貓落去 v2.4.0</strong>
   </span>
 </nav>
 
@@ -182,58 +182,46 @@
         </table>
       </div>
     </div>
-    <div class="card mt-3">
-      <div class="card-header">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <span><i class="bi bi-receipt me-1"></i>勞健保參考表</span>
-          <span class="badge bg-light text-dark border">政策調整時改這裡即可全局套用</span>
-        </div>
-      </div>
+    <details class="card mt-3" id="insuranceVersionPanel">
+      <summary class="card-header fw-bold">2027 起｜保險規則版本與員工投保級距</summary>
       <div class="card-body">
-        <input type="hidden" id="insuranceRateId">
-        <div class="row g-2 align-items-end">
-          <div class="col-md-2">
-            <label class="form-label required">生效日期</label>
-            <input type="date" class="form-control form-control-sm" id="insuranceEffectiveDate">
-          </div>
-          <div class="col-md-2">
-            <label class="form-label required">薪資下限</label>
-            <input type="number" class="form-control form-control-sm" id="insuranceMinSalary" min="0" value="0">
-          </div>
-          <div class="col-md-2">
-            <label class="form-label">薪資上限</label>
-            <input type="number" class="form-control form-control-sm" id="insuranceMaxSalary" min="0" placeholder="留空表示以上">
-          </div>
-          <div class="col-md-2">
-            <label class="form-label required">勞保自付</label>
-            <input type="number" class="form-control form-control-sm" id="insuranceLabor" min="0" value="0">
-          </div>
-          <div class="col-md-2">
-            <label class="form-label required">健保自付</label>
-            <input type="number" class="form-control form-control-sm" id="insuranceHealth" min="0" value="0">
-          </div>
-          <div class="col-md-2">
-            <label class="form-label">勞退提繳</label>
-            <input type="number" class="form-control form-control-sm" id="insuranceRetirement" min="0" value="0">
-          </div>
-          <div class="col-md-2">
-            <label class="form-label">備註</label>
-            <input type="text" class="form-control form-control-sm" id="insuranceNote" placeholder="例：2026 新制">
-          </div>
-          <div class="col-12 d-flex gap-2">
-            <button class="btn btn-primary btn-sm" onclick="saveInsuranceRate()"><i class="bi bi-check-lg me-1"></i>儲存參考列</button>
-            <button class="btn btn-outline-success btn-sm" onclick="loadOfficialInsuranceRates2025()" type="button"><i class="bi bi-download me-1"></i>載入 2025 參考表</button>
-            <button class="btn btn-outline-success btn-sm" onclick="loadOfficialInsuranceRates2026()" type="button"><i class="bi bi-download me-1"></i>載入 2026 參考表</button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="resetInsuranceRateForm()" type="button">清空</button>
-          </div>
+        <p class="small">依結算月份套用各險別版本。新版自動表只適用一般全時受僱、全月加保；特殊情況請使用當月保險覆寫。健保未內建已確認版本，請核對帳單後輸入，或自行維護已查證的表。</p>
+        <div class="row g-2">
+          <label class="col-md-4">險別<select class="form-select" id="insVersionKind" onchange="resetInsuranceDraft()"><option value="labor">勞保＋就保（員工自付）</option><option value="health">健保（本人自付，不含眷屬）</option><option value="retirement">勞退（雇主 6%）</option></select></label>
+          <label class="col-md-4">生效月份<input type="month" class="form-control" id="insVersionMonth" min="2027-01" value="2027-01"></label>
+          <label class="col-md-4">版本名稱<input class="form-control" id="insVersionName" maxlength="100"></label>
+          <label class="col-12">正式來源網址或公告文號<input class="form-control" id="insVersionSource" maxlength="300"></label>
+          <label class="col-12">官方完整適用級距（以空白分隔）<input class="form-control" id="insVersionExpected" placeholder="例如：30900 31800 …，請依正式公告完整填寫"></label>
+          <label class="col-12">從 Excel 貼上兩欄（保留表頭；僅貼值，不貼公式）<textarea class="form-control" id="insVersionPaste" rows="5"></textarea></label>
         </div>
-        <div class="alert-info-soft mt-3 mb-3">
-          <i class="bi bi-info-circle me-1"></i>
-          <strong>怎麼用：</strong>先按「載入 2026 參考表」，系統會自動建立薪資級距。之後只要員工選擇「使用參考表」，結算時就會依照「薪資落在哪個區間」自動帶入勞保 / 健保 / 勞退提繳。若政策調整，只要修改這張表，不用逐一改員工。
+        <div class="d-flex gap-2 flex-wrap my-2">
+          <button class="btn btn-outline-primary btn-sm" onclick="downloadInsuranceTemplate()">下載 TSV 模板</button>
+          <button class="btn btn-outline-primary btn-sm" onclick="copyInsuranceRuleDraft()">複製上一版本為草稿</button>
+          <button class="btn btn-outline-success btn-sm" onclick="loadBuiltinInsuranceDraft()">帶入已查證的 2027 勞保／勞退表</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="previewInsuranceDraft()">驗證與預覽</button>
         </div>
-        <div class="alert alert-light border small mb-3">
-          <strong>載入規則：</strong>官方載入只會新增 / 更新官方列，會保留你自己新增的自訂列，不會整張覆蓋。
+        <pre id="insVersionPreview" class="alert-info-soft p-2" style="white-space:pre-wrap" aria-live="polite"></pre>
+        <label><input type="checkbox" id="insVersionVerified"> 我已核對正式來源、適用對象與完整級距，可供正式扣款使用</label>
+        <button class="btn btn-primary btn-sm ms-2" onclick="activateInsuranceDraft()">新增並排定版本</button>
+        <pre id="insVersionHistory" class="mt-2 small" style="white-space:pre-wrap"></pre>
+        <hr>
+        <h6 class="fw-bold">員工已申報級距（不以底薪／時薪猜測）</h6>
+        <p class="small">僅「使用參考表」的員工套用。留空的險別請在當月月結調整填入實際金額，含確認後的 0 元。</p>
+        <div class="row g-2">
+          <label class="col-md-4">員工<select class="form-select" id="insProfileEmployee" onchange="fillInsuranceProfile()"></select></label>
+          <label class="col-md-4">生效月份<input type="month" class="form-control" id="insProfileMonth" min="2027-01" value="2027-01" onchange="fillInsuranceProfile()"></label>
+          <label class="col-md-4">勞保／就保月投保薪資<input type="number" class="form-control" id="insProfileLabor" min="1" step="1"></label>
+          <label class="col-md-4">健保月投保金額<input type="number" class="form-control" id="insProfileHealth" min="1" step="1"></label>
+          <label class="col-md-4">勞退月提繳工資<input type="number" class="form-control" id="insProfileRetirement" min="1" step="1"></label>
+          <label class="col-12"><input type="checkbox" id="insProfileFullTime"> 確認已填項目為一般全時受僱、全月適用；勞保含就保、健保本人無眷屬附加扣款、勞退為雇主 6%。不符的項目留空改填月結覆寫。</label>
         </div>
+        <button class="btn btn-primary btn-sm mt-2" onclick="saveInsuranceProfileForm()">保存生效月份設定</button>
+      </div>
+    </details>
+    <details class="card mt-3">
+      <summary class="card-header">2026 以前｜既有勞健保參考表（唯讀）</summary>
+      <div class="card-body">
+        <p class="small">此區保留舊版的查表資料；新版保險版本不覆蓋歷史資料。</p>
         <div class="table-responsive">
           <table class="table table-hover mb-0">
             <thead>
@@ -244,14 +232,13 @@
                 <th>健保自付</th>
                 <th>勞退提繳</th>
                 <th>備註</th>
-                <th>操作</th>
               </tr>
             </thead>
             <tbody id="insuranceRateTbody"></tbody>
           </table>
         </div>
       </div>
-    </div>
+    </details>
     <p class="text-muted mt-2 small"><i class="bi bi-info-circle me-1"></i>時薪欄請填每小時薪資；月薪欄請填每月底薪。勞保 / 健保請填員工自付額。點選「特休管理」可設定各人特休天數。</p>
   </div>
 
@@ -630,6 +617,12 @@
   <div class="tab-pane d-none" id="tab-backup">
     <button class="btn btn-outline-secondary btn-sm mb-3" onclick="restorePreviousImport()">復原上次匯入前資料</button>
     <div id="importPreview" class="alert-info-soft mb-3 d-none" role="status"></div>
+    <div class="card p-3 mb-3">
+      <h6 class="fw-bold">從 v2.3 移轉（只建立副本）</h6>
+      <p class="small">先在原版匯出 JSON，再在空白的 v2.4 工作區選檔、預覽並核對。原版儲存與原始 JSON 不會被寫入。若新版已有資料，系統會停止，不合併或覆蓋。</p>
+      <input type="file" id="migrationFile" accept=".json" class="d-none" onchange="importData(this, true)">
+      <button class="btn btn-outline-primary btn-sm" onclick="document.getElementById('migrationFile').click()">選擇 v2.3 JSON 移轉</button>
+    </div>
     <div class="row g-3">
       <div class="col-md-4">
         <div class="card p-3">
@@ -734,11 +727,6 @@
             <div class="alert-info-soft py-2 px-3 mt-4" id="insuranceModeHint">
               系統會依照參考表的生效日期與薪資級距，自動帶入勞保 / 健保扣款。
             </div>
-          </div>
-          <div class="col-12">
-            <button type="button" class="btn btn-outline-primary btn-sm" id="insuranceManualBtn" onclick="enableManualInsuranceOverride()">
-              <i class="bi bi-pencil-square me-1"></i>改用手動編輯目前數值
-            </button>
           </div>
           <div class="col-md-6">
             <label class="form-label">固定加給（元/月）<small class="text-muted fw-normal ms-1">如堆高機、職務加給</small></label>
@@ -931,7 +919,13 @@ Function(atob(bootstrapBase64))();
 // =============================================
 //  CONSTANTS
 // =============================================
-const STORAGE_KEY = 'attendance_mgmt_v2';
+const STORAGE_KEY = 'attendance_mgmt_v4';
+const INSURANCE_CUTOVER = '2027-01';
+const INSURANCE_KINDS = {
+  labor: { label: '勞保＋就保', header: ['月投保薪資', '員工全月自付額'] },
+  health: { label: '健保', header: ['月投保金額', '本人全月自付額'] },
+  retirement: { label: '勞退', header: ['月提繳工資', '雇主全月提繳額'] }
+};
 const WORK_START   = 8 * 60;       // 480  = 08:00
 const WORK_END     = 17 * 60;      // 1020 = 17:00
 const LUNCH_START  = 12 * 60;      // 720  = 12:00
@@ -1109,6 +1103,8 @@ function createEmptyData() {
     leaveRecs: [],
     holidayOverrides: [],
     insuranceRates: [],
+    insuranceRuleVersions: [],
+    insuranceProfiles: [],
     monthlyPayrollAdjustments: [],
     companyRules: cloneDefaultCompanyRules(),
     companyRuleVersions: [],
@@ -1119,6 +1115,8 @@ function createEmptyData() {
 function normalizeData(data) {
   const safe = data || {};
   return {
+    ...safe,
+    workspaceVersion: 4,
     employees: Array.isArray(safe.employees)
       ? safe.employees.map(emp => ({
           ...emp,
@@ -1130,6 +1128,8 @@ function normalizeData(data) {
     leaveRecs: Array.isArray(safe.leaveRecs) ? safe.leaveRecs : [],
     holidayOverrides: Array.isArray(safe.holidayOverrides) ? safe.holidayOverrides : [],
     insuranceRates: Array.isArray(safe.insuranceRates) ? safe.insuranceRates : [],
+    insuranceRuleVersions: Array.isArray(safe.insuranceRuleVersions) ? safe.insuranceRuleVersions : [],
+    insuranceProfiles: Array.isArray(safe.insuranceProfiles) ? safe.insuranceProfiles : [],
     monthlyPayrollAdjustments: Array.isArray(safe.monthlyPayrollAdjustments) ? safe.monthlyPayrollAdjustments : [],
     companyRules: normalizeCompanyRules(safe.companyRules),
     companyRuleVersions: Array.isArray(safe.companyRuleVersions) ? safe.companyRuleVersions : [],
@@ -1219,6 +1219,7 @@ function formatDisabilitySupport(level) {
 }
 
 function formatInsuranceDisplay(insurance, key) {
+  if (insurance.pending?.[key]) return '<span class="text-danger">按月核對</span>';
   const original = key === 'labor' ? insurance.originalLabor : insurance.originalHealth;
   const adjusted = key === 'labor' ? insurance.labor : insurance.health;
   const subsidy = key === 'labor' ? insurance.subsidyLabor : insurance.subsidyHealth;
@@ -1242,7 +1243,7 @@ function getApplicableInsuranceRate(salary, refDate) {
   }) || null;
 }
 
-function getEmployeeInsuranceDeduction(emp, refDate) {
+function getEmployeeInsuranceDeduction(emp, refDate, settlementContext) {
   const insuranceMode = emp.insuranceMode || 'manual';
   const other = emp.other || 0;
   const disabilityLevel = emp.disabilityLevel || 'none';
@@ -1270,6 +1271,13 @@ function getEmployeeInsuranceDeduction(emp, refDate) {
   };
 
   if (insuranceMode === 'table') {
+    if (refDate?.slice(0, 7) >= INSURANCE_CUTOVER) {
+      const month = refDate.slice(0, 7);
+      const resolved = getVersionedInsurance(emp, month, settlementContext);
+      return { ...buildInsuranceResult(resolved.amounts.labor, resolved.amounts.health,
+        resolved.amounts.retirement, 'versioned', null), ...resolved, ...resolved.amounts,
+        hasDisabilitySubsidy: false, subsidyLabor: 0, subsidyHealth: 0 };
+    }
     const rate = getApplicableInsuranceRate(emp.salary, refDate);
     if (rate) {
       return buildInsuranceResult(Number(rate.labor) || 0, Number(rate.health) || 0, Number(rate.retirement) || 0, 'table', rate);
@@ -1432,36 +1440,129 @@ function buildOfficialInsuranceRates(year) {
   }));
 }
 
-function previewOfficialInsuranceImport(year) {
-  const official = buildOfficialInsuranceRates(year);
-  const d = getData();
-  const current = d.insuranceRates || [];
-  const preserved = current.filter(item => !String(item.id || '').startsWith('official-')).length;
-  const existingOfficial = current.filter(item => String(item.id || '').startsWith(`official-${year}-`)).length;
-  const added = Math.max(0, official.length - existingOfficial);
-  return { year, officialCount: official.length, existingOfficial, added, preserved };
+// v2.4: exact, separately versioned tables for the standard full-month case.
+function builtinInsuranceRule(kind) {
+  const labor = [[30900,804],[31800,827],[33300,866],[34800,905],[36300,944],
+    [38200,993],[40100,1042],[42000,1092],[43900,1142],[45800,1191]];
+  const pensionWages = [30900,31800,33300,34800,36300,38200,40100,42000,43900,45800,
+    48200,50600,53000,55400,57800,60800,63800,66800,69800,72800,76500,80200,83900,
+    87600,92100,96600,101100,105600,110100,115500,120900,126300,131700,137100,142500,147900,150000];
+  const rows = kind === 'labor' ? labor : kind === 'retirement' ? pensionWages.map(w => [w, w * 6 / 100]) : null;
+  if (!rows) return null;
+  return { kind, effectiveMonth: INSURANCE_CUTOVER, title: `116 年 ${INSURANCE_KINDS[kind].label}（一般全時）`,
+    source: kind === 'labor' ? 'https://www.bli.gov.tw/Files/26672' : 'https://www.bli.gov.tw/Files/26719',
+    expected: rows.map(row => row[0]), rows };
 }
 
-function loadOfficialInsuranceRates(year, preserveCustom = true) {
-  const d = getData();
-  const official = buildOfficialInsuranceRates(year);
-  const kept = preserveCustom ? d.insuranceRates.filter(item => !String(item.id || '').startsWith('official-')) : [];
-  d.insuranceRates = [...kept, ...official];
-  saveData(d);
-  renderInsuranceRates();
-  renderEmployees();
+function parseInsuranceInteger(raw, label, min = 0) {
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(raw)) throw new Error(`${label}須為整數金額。`);
+  const value = Number(raw.replace(/,/g, ''));
+  if (!Number.isSafeInteger(value) || value < min || value > 100000000) throw new Error(`${label}金額超出範圍。`);
+  return value;
 }
 
-function loadOfficialInsuranceRates2026() {
-  const preview = previewOfficialInsuranceImport(2026);
-  if (!confirm(`將載入 2026 官方參考表 ${preview.officialCount} 筆，保留現有自訂列 ${preview.preserved} 筆。是否繼續？`)) return;
-  loadOfficialInsuranceRates(2026, true);
+function parseInsuranceRuleTsv(kind, text) {
+  if (!Object.hasOwn(INSURANCE_KINDS, kind) || text.length > 100000) throw new Error('不支援的險別或貼上資料過長。');
+  const lines = text.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
+  if (lines.shift().split('\t').map(v => v.trim()).join('\t') !== INSURANCE_KINDS[kind].header.join('\t'))
+    throw new Error('表頭不符，請先下載此險別的模板。');
+  return lines.map((line, i) => {
+    const cells = line.split('\t');
+    if (cells.length !== 2) throw new Error(`第 ${i + 2} 行須有兩欄。`);
+    return cells.map((cell, j) => parseInsuranceInteger(cell.trim(), `第 ${i + 2} 行第 ${j + 1} 欄`, j === 0 ? 1 : 0));
+  });
 }
 
-function loadOfficialInsuranceRates2025() {
-  const preview = previewOfficialInsuranceImport(2025);
-  if (!confirm(`將載入 2025 官方參考表 ${preview.officialCount} 筆，保留現有自訂列 ${preview.preserved} 筆。是否繼續？`)) return;
-  loadOfficialInsuranceRates(2025, true);
+function validateInsuranceRule(rule) {
+  if (!rule || !Object.hasOwn(INSURANCE_KINDS, rule.kind) || typeof rule.effectiveMonth !== 'string'
+    || !validMonth(rule.effectiveMonth) || rule.effectiveMonth < INSURANCE_CUTOVER
+    || typeof rule.title !== 'string' || !rule.title.trim() || rule.title.length > 100
+    || typeof rule.source !== 'string' || !rule.source.trim() || rule.source.length > 300)
+    throw new Error('請填有效險別、生效月份、名稱與正式來源。');
+  const validTier = value => Number.isSafeInteger(value) && value > 0 && value <= 100000000;
+  const { expected, rows } = rule;
+  if (!Array.isArray(expected) || !expected.length || expected.length > 500 || !expected.every(validTier)
+    || new Set(expected).size !== expected.length || !Array.isArray(rows) || rows.length !== expected.length
+    || !rows.every(row => Array.isArray(row) && row.length === 2 && validTier(row[0])
+      && Number.isSafeInteger(row[1]) && row[1] >= 0 && row[1] <= row[0]))
+    throw new Error('級距缺漏、重複或金額無效，請核對完整官方級距與貼上列。');
+  const tiers = new Set(rows.map(row => row[0]));
+  if (tiers.size !== rows.length || !expected.every(wage => tiers.has(wage)))
+    throw new Error('貼上的級距有缺漏、重複或不在官方級距清單。');
+  const baseline = rule.effectiveMonth === INSURANCE_CUTOVER && builtinInsuranceRule(rule.kind);
+  if (baseline && (!baseline.expected.every(wage => tiers.has(wage)) || tiers.size !== baseline.expected.length))
+    throw new Error('2027/01 勞保或勞退的標準全時級距與已公告表不符。');
+  if (baseline && !baseline.rows.every(([wage, amount]) => rows.some(row => row[0] === wage && row[1] === amount)))
+    throw new Error('2027/01 勞保或勞退金額與內建正式表不符。');
+  return { ...rule, expected: [...expected].sort((a, b) => a - b), rows: [...rows].sort((a, b) => a[0] - b[0]) };
+}
+
+function getVersionedInsuranceRule(data, kind, month) {
+  return data.insuranceRuleVersions.filter(rule => rule.kind === kind && rule.effectiveMonth <= month)
+    .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0] || null;
+}
+
+function getInsuranceProfile(data, empId, month) {
+  return data.insuranceProfiles.filter(profile => profile.empId === empId && profile.effectiveMonth <= month)
+    .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0] || null;
+}
+
+function getVersionedInsurance(emp, month, context = {}) {
+  const data = context.data || getData();
+  const profile = getInsuranceProfile(data, emp.id, month);
+  const [year, number] = month.split('-').map(Number);
+  const span = getEmploymentSpanInMonth(emp, year, number);
+  const eligible = profile?.fullTime && emp.type === 'monthly' && span && !span.isPartialStart && !span.isPartialEnd
+    && (!emp.disabilityLevel || emp.disabilityLevel === 'none');
+  const amounts = { labor: 0, health: 0, retirement: 0 };
+  const sources = {};
+  const pending = {};
+  for (const [kind, meta] of Object.entries(INSURANCE_KINDS)) {
+    const override = context.adjustment?.[`${kind}Override`];
+    if (override != null) {
+      if (!Number.isSafeInteger(override) || override < 0) pending[kind] = `${meta.label}：當月覆寫須為非負整數`;
+      else {
+        amounts[kind] = override;
+        sources[kind] = { description: '當月覆寫' };
+      }
+      continue;
+    }
+    const rule = getVersionedInsuranceRule(data, kind, month);
+    const wage = profile?.wages[kind];
+    const row = eligible && rule?.rows.find(item => item[0] === wage);
+    if (row) {
+      amounts[kind] = row[1];
+      sources[kind] = { description: `${rule.effectiveMonth} ${rule.title}｜級距 ${wage}`, source: rule.source };
+    } else {
+      pending[kind] = `${meta.label}：${!eligible ? '未確認一般全時全月資格，或屬人工情境' : !rule ? '尚無已確認規則版本' : !wage ? '未填申報級距' : '申報級距不在此版本'}`;
+    }
+  }
+  return { amounts, sources, pending };
+}
+
+function validateInsuranceProfile(profile, employees) {
+  if (!profile || !employees.some(emp => emp.id === profile.empId) || typeof profile.effectiveMonth !== 'string'
+    || !validMonth(profile.effectiveMonth) || profile.effectiveMonth < INSURANCE_CUTOVER
+    || typeof profile.fullTime !== 'boolean' || !profile.wages || typeof profile.wages !== 'object' || Array.isArray(profile.wages)
+    || !Object.keys(profile.wages).every(kind => Object.hasOwn(INSURANCE_KINDS, kind))
+    || !Object.values(profile.wages).every(wage => Number.isSafeInteger(wage) && wage > 0 && wage <= 100000000)
+    || (!profile.fullTime && Object.keys(profile.wages).length)) throw new Error('投保設定的員工、月份、資格或級距不正確。');
+  return profile;
+}
+
+function scheduleInsuranceProfile(data, profile) {
+  validateInsuranceProfile(profile, data.employees);
+  if (data.payrollSettlements.some(item => item.status === 'locked' && item.month === profile.effectiveMonth))
+    throw new Error('此生效月份已鎖定，請從未鎖定月份新增投保設定。');
+  data.insuranceProfiles = data.insuranceProfiles.filter(item => item.empId !== profile.empId || item.effectiveMonth !== profile.effectiveMonth);
+  data.insuranceProfiles.push(profile);
+}
+
+function scheduleInsuranceRule(data, rule) {
+  const version = validateInsuranceRule(rule);
+  if (data.insuranceRuleVersions.some(item => item.kind === version.kind && item.effectiveMonth === version.effectiveMonth))
+    throw new Error('該險別在此月份已有版本，不可覆蓋。請選後續生效月份。');
+  data.insuranceRuleVersions.push(version);
 }
 
 // Annual Leave quota by months of service (勞基法特休)
@@ -1496,6 +1597,8 @@ function saveData(data, replaceAll = false) {
   const next = normalizeData(data);
   if (!replaceAll) {
     const current = getData();
+    if (JSON.stringify(current.insuranceRates) !== JSON.stringify(next.insuranceRates))
+      throw new Error('2026 年以前的保險參考表為唯讀。');
     for (const settlement of current.payrollSettlements.filter(item => item.status === 'locked')) {
       for (const field of ['attendance', 'leaveRecs', 'monthlyPayrollAdjustments']) {
         const inMonth = rec => (rec.date || rec.month || rec.monthKey || '').startsWith(settlement.month);
@@ -1696,6 +1799,10 @@ function saveVisibleMonthlyAdjustments() {
 
   const emps = getReportFilteredEmployees();
   const d = getData();
+  if (monthVal >= INSURANCE_CUTOVER && emps.some(emp => ['Labor', 'Health', 'Retirement'].some(kind => {
+    const input = document.getElementById(payrollAdjustmentInputId(`payAdj${kind}Override`, emp.id));
+    return input && (input.validity?.badInput || (input.value !== '' && (!Number.isSafeInteger(Number(input.value)) || Number(input.value) < 0)));
+  }))) { alert('保險覆寫須為非負整數；留空表示未覆寫。'); return; }
 
   emps.forEach(emp => {
     const mealAllowance = parseFloat(document.getElementById(payrollAdjustmentInputId('payAdjMeal', emp.id))?.value) || 0;
@@ -1807,8 +1914,10 @@ function deleteEmployee(id) {
   const d = getData();
   d.employees = d.employees.filter(e => e.id !== id);
   d.attendance = d.attendance.filter(a => a.empId !== id);
+  d.insuranceProfiles = d.insuranceProfiles.filter(profile => profile.empId !== id);
   saveData(d);
   renderEmployees();
+  renderInsuranceVersionHistory();
 }
 
 // Attendance
@@ -2147,7 +2256,9 @@ function calcMonthlyPayroll(emp, year, month) {
   const recs = getAttendanceByEmpMonth(emp.id, year, month);
   const leaveRecs = getData().leaveRecs.filter(r => r.empId === emp.id && r.date.startsWith(`${year}-${String(month).padStart(2,'0')}`));
   const refDate = `${year}-${String(month).padStart(2,'0')}-01`;
-  const insurance = getEmployeeInsuranceDeduction(emp, refDate);
+  const insurance = getEmployeeInsuranceDeduction(emp, refDate, {
+    adjustment: getMonthlyPayrollAdjustment(emp.id, year, month)
+  });
 
   let totalTardMin = 0, totalEarlyMin = 0;
   let totalTardDeduct = 0, totalEarlyDeduct = 0;
@@ -2305,31 +2416,9 @@ function toggleInsuranceInputs() {
   document.getElementById('empLabor').disabled = disabled;
   document.getElementById('empHealth').disabled = disabled;
   document.getElementById('empRetirement').disabled = disabled;
-  document.getElementById('insuranceManualBtn').style.display = disabled ? 'inline-block' : 'none';
   document.getElementById('insuranceModeHint').textContent = disabled
-    ? '系統會依照參考表的生效日期與薪資級距，自動帶入勞保 / 健保與勞退提繳。'
+    ? '2027 起請到保險規則設定此員工的申報級距；未填項目請用月結覆寫。'
     : '目前使用員工個別設定的勞保 / 健保與勞退提繳。';
-}
-
-function getEmployeeFormInsurancePreview() {
-  const draftEmp = {
-    salary: parseFloat(document.getElementById('empSalary').value) || 0,
-    labor: parseFloat(document.getElementById('empLabor').value) || 0,
-    health: parseFloat(document.getElementById('empHealth').value) || 0,
-    retirement: parseFloat(document.getElementById('empRetirement').value) || 0,
-    other: parseFloat(document.getElementById('empOther').value) || 0,
-    insuranceMode: 'table'
-  };
-  return getEmployeeInsuranceDeduction(draftEmp, new Date().toISOString().slice(0, 10));
-}
-
-function enableManualInsuranceOverride() {
-  const preview = getEmployeeFormInsurancePreview();
-  document.getElementById('empInsuranceMode').value = 'manual';
-  document.getElementById('empLabor').value = preview.labor || 0;
-  document.getElementById('empHealth').value = preview.health || 0;
-  document.getElementById('empRetirement').value = preview.retirement || 0;
-  toggleInsuranceInputs();
 }
 
 // =============================================
@@ -2939,84 +3028,13 @@ function renderHolidayOverrides() {
   `).join('');
 }
 
-function resetInsuranceRateForm() {
-  document.getElementById('insuranceRateId').value = '';
-  document.getElementById('insuranceEffectiveDate').value = '';
-  document.getElementById('insuranceMinSalary').value = 0;
-  document.getElementById('insuranceMaxSalary').value = '';
-  document.getElementById('insuranceLabor').value = 0;
-  document.getElementById('insuranceHealth').value = 0;
-  document.getElementById('insuranceRetirement').value = 0;
-  document.getElementById('insuranceNote').value = '';
-}
-
-function saveInsuranceRate() {
-  const id = document.getElementById('insuranceRateId').value;
-  const effectiveDate = document.getElementById('insuranceEffectiveDate').value;
-  const minSalary = parseFloat(document.getElementById('insuranceMinSalary').value);
-  const maxRaw = document.getElementById('insuranceMaxSalary').value;
-  const labor = parseFloat(document.getElementById('insuranceLabor').value) || 0;
-  const health = parseFloat(document.getElementById('insuranceHealth').value) || 0;
-  const retirement = parseFloat(document.getElementById('insuranceRetirement').value) || 0;
-  const note = document.getElementById('insuranceNote').value.trim();
-
-  if (!effectiveDate || Number.isNaN(minSalary)) {
-    alert('請填寫生效日期與薪資下限');
-    return;
-  }
-
-  const maxSalary = maxRaw === '' ? '' : (parseFloat(maxRaw) || 0);
-  const record = {
-    id: id || genId(),
-    effectiveDate,
-    minSalary,
-    maxSalary,
-    labor,
-    health,
-    retirement,
-    note
-  };
-
-  const d = getData();
-  const idx = d.insuranceRates.findIndex(rate => rate.id === id);
-  if (idx > -1) d.insuranceRates[idx] = record;
-  else d.insuranceRates.push(record);
-  d.insuranceRates.sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate) || (a.minSalary || 0) - (b.minSalary || 0));
-  saveData(d);
-  resetInsuranceRateForm();
-  renderInsuranceRates();
-  renderEmployees();
-}
-
-function editInsuranceRate(id) {
-  const rate = getData().insuranceRates.find(item => item.id === id);
-  if (!rate) return;
-  document.getElementById('insuranceRateId').value = rate.id;
-  document.getElementById('insuranceEffectiveDate').value = rate.effectiveDate;
-  document.getElementById('insuranceMinSalary').value = rate.minSalary || 0;
-  document.getElementById('insuranceMaxSalary').value = rate.maxSalary === '' || rate.maxSalary == null ? '' : rate.maxSalary;
-  document.getElementById('insuranceLabor').value = rate.labor || 0;
-  document.getElementById('insuranceHealth').value = rate.health || 0;
-  document.getElementById('insuranceRetirement').value = rate.retirement || 0;
-  document.getElementById('insuranceNote').value = rate.note || '';
-}
-
-function deleteInsuranceRate(id) {
-  if (!confirm('確定刪除此勞健保參考列？')) return;
-  const d = getData();
-  d.insuranceRates = d.insuranceRates.filter(item => item.id !== id);
-  saveData(d);
-  resetInsuranceRateForm();
-  renderInsuranceRates();
-  renderEmployees();
-}
-
 function renderInsuranceRates() {
+  renderInsuranceVersionHistory();
   const tbody = document.getElementById('insuranceRateTbody');
   if (!tbody) return;
   const rows = getInsuranceRates();
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">尚未建立勞健保參考表</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">無舊制勞健保參考表</td></tr>';
     return;
   }
 
@@ -3027,13 +3045,152 @@ function renderInsuranceRates() {
       <td>${fmtN(rate.labor)} 元</td>
       <td>${fmtN(rate.health)} 元</td>
       <td>${fmtN(rate.retirement || 0)} 元</td>
-      <td class="small text-muted">${rate.note || ''}</td>
-      <td>
-        <button class="btn btn-outline-primary action-btn me-1" onclick="editInsuranceRate('${rate.id}')">編輯</button>
-        <button class="btn btn-outline-danger action-btn" onclick="deleteInsuranceRate('${rate.id}')">刪除</button>
-      </td>
+      <td class="small text-muted">${escapeHtmlAttr(rate.note || '')}</td>
     </tr>
   `).join('');
+}
+
+function insuranceEl(id) { return document.getElementById(id); }
+
+function clearInsuranceDraftPreview() {
+  insuranceEl('insVersionPreview').textContent = '';
+  insuranceEl('insVersionVerified').checked = false;
+}
+
+function resetInsuranceDraft() {
+  const kind = insuranceEl('insVersionKind').value || 'labor';
+  for (const id of ['insVersionName', 'insVersionSource', 'insVersionExpected', 'insVersionPaste']) insuranceEl(id).value = '';
+  insuranceEl('insVersionPaste').placeholder = INSURANCE_KINDS[kind].header.join('\t');
+  clearInsuranceDraftPreview();
+}
+
+function showInsuranceRuleDraft(rule, builtin) {
+  insuranceEl('insVersionMonth').value = builtin ? rule.effectiveMonth : '';
+  insuranceEl('insVersionName').value = builtin ? rule.title : '';
+  insuranceEl('insVersionSource').value = builtin ? rule.source : '';
+  insuranceEl('insVersionExpected').value = rule.expected.join(' ');
+  insuranceEl('insVersionPaste').value = [INSURANCE_KINDS[rule.kind].header, ...rule.rows].map(row => row.join('\t')).join('\n');
+  clearInsuranceDraftPreview();
+}
+
+function loadBuiltinInsuranceDraft() {
+  const rule = builtinInsuranceRule(insuranceEl('insVersionKind').value);
+  if (!rule) { insuranceEl('insVersionPreview').textContent = '未內建正式健保表，請依官方資料填模板或使用月結覆寫。'; return; }
+  showInsuranceRuleDraft(rule, true);
+  previewInsuranceDraft();
+}
+
+function copyInsuranceRuleDraft() {
+  const rule = getVersionedInsuranceRule(getData(), insuranceEl('insVersionKind').value, '9999-12');
+  if (!rule) { insuranceEl('insVersionPreview').textContent = '無可複製的已排定版本。'; return; }
+  showInsuranceRuleDraft(rule, false);
+  insuranceEl('insVersionPreview').textContent = '已複製級距與金額。請填新生效月份、名稱、正式來源並重新核對。';
+}
+
+function downloadInsuranceTemplate() {
+  const kind = insuranceEl('insVersionKind').value;
+  const header = INSURANCE_KINDS[kind].header.join('\t') + '\r\n';
+  const bytes = new Uint8Array(2 + header.length * 2);
+  bytes.set([255, 254]);
+  const view = new DataView(bytes.buffer);
+  for (let i = 0; i < header.length; i++) view.setUint16(2 + i * 2, header.charCodeAt(i), true);
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'text/tab-separated-values;charset=utf-16le' }));
+  link.href = url;
+  link.download = `保險規則模板_${kind}.tsv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function readInsuranceRuleDraft() {
+  const kind = insuranceEl('insVersionKind').value;
+  return validateInsuranceRule({ kind, effectiveMonth: insuranceEl('insVersionMonth').value,
+    title: insuranceEl('insVersionName').value.trim(), source: insuranceEl('insVersionSource').value.trim(),
+    expected: insuranceEl('insVersionExpected').value.trim().split(/\s+/).map(v => parseInsuranceInteger(v, '官方級距', 1)),
+    rows: parseInsuranceRuleTsv(kind, insuranceEl('insVersionPaste').value) });
+}
+
+function previewInsuranceDraft() {
+  try {
+    const rule = readInsuranceRuleDraft();
+    const data = getData();
+    if (data.insuranceRuleVersions.some(item => item.kind === rule.kind && item.effectiveMonth === rule.effectiveMonth))
+      throw new Error('該險別在此月份已有版本，不可覆蓋。');
+    const previous = getVersionedInsuranceRule(data, rule.kind, rule.effectiveMonth);
+    const before = new Map(previous?.rows || []);
+    const after = new Map(rule.rows);
+    const changes = [];
+    for (const [wage, amount] of after) {
+      if (!before.has(wage)) changes.push(`${wage}：新增 ${amount} 元`);
+      else if (before.get(wage) !== amount) changes.push(`${wage}：${before.get(wage)} → ${amount} 元`);
+    }
+    for (const wage of before.keys()) if (!after.has(wage)) changes.push(`${wage}：移除此級距`);
+    insuranceEl('insVersionPreview').textContent = [
+      `${rule.effectiveMonth} 起適用｜${rule.rows.length} 級｜${changes.length} 項差異｜尚未排定`,
+      ...changes.slice(0, 30), ...(changes.length > 30 ? [`另有 ${changes.length - 30} 項變動`] : [])
+    ].join('\n');
+    return rule;
+  } catch (err) {
+    insuranceEl('insVersionPreview').textContent = err.message;
+    return null;
+  }
+}
+
+function invalidateInsuranceResults() {
+  for (const id of ['payrollResult', 'reportResult']) insuranceEl(id).textContent = '保險設定已變更，請重新計算。';
+}
+
+function activateInsuranceDraft() {
+  const rule = previewInsuranceDraft();
+  if (!rule) return;
+  const target = insuranceEl('insVersionPreview');
+  if (!insuranceEl('insVersionVerified').checked) { target.textContent += '\n請先確認正式來源及適用範圍。'; return; }
+  if (!confirm(`${rule.effectiveMonth} 起新增 ${rule.title}（${rule.rows.length} 級）？舊版資料與已鎖定結果不會改寫。`)) return;
+  try {
+    const data = getData();
+    scheduleInsuranceRule(data, rule);
+    saveData(data);
+    insuranceEl('insVersionVerified').checked = false;
+    target.textContent = '已排定。';
+    renderInsuranceVersionHistory();
+    invalidateInsuranceResults();
+  } catch (err) { target.textContent = err.message; }
+}
+
+function renderInsuranceVersionHistory() {
+  const data = getData();
+  insuranceEl('insVersionHistory').textContent = data.insuranceRuleVersions.slice()
+    .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))
+    .map(item => `${item.effectiveMonth}｜${item.title}｜${item.rows.length} 級｜${item.source}`).join('\n') || '尚未排定新版保險規則。';
+  const select = insuranceEl('insProfileEmployee');
+  const value = select.value;
+  select.innerHTML = '<option value="">請選員工</option>' + data.employees.map(emp =>
+    `<option value="${escapeHtmlAttr(emp.id)}">${escapeHtmlAttr(emp.name)}</option>`).join('');
+  select.value = data.employees.some(emp => emp.id === value) ? value : '';
+  fillInsuranceProfile();
+}
+
+function fillInsuranceProfile() {
+  const profile = getInsuranceProfile(getData(), insuranceEl('insProfileEmployee').value, insuranceEl('insProfileMonth').value);
+  insuranceEl('insProfileFullTime').checked = !!profile?.fullTime;
+  for (const kind of Object.keys(INSURANCE_KINDS))
+    insuranceEl(`insProfile${kind[0].toUpperCase()}${kind.slice(1)}`).value = profile?.wages[kind] ?? '';
+}
+
+function saveInsuranceProfileForm() {
+  try {
+    const data = getData();
+    const profile = { empId: insuranceEl('insProfileEmployee').value, effectiveMonth: insuranceEl('insProfileMonth').value,
+      fullTime: insuranceEl('insProfileFullTime').checked, wages: {} };
+    for (const kind of Object.keys(INSURANCE_KINDS)) {
+      const value = insuranceEl(`insProfile${kind[0].toUpperCase()}${kind.slice(1)}`).value.trim();
+      if (value) profile.wages[kind] = parseInsuranceInteger(value, INSURANCE_KINDS[kind].label, 1);
+    }
+    scheduleInsuranceProfile(data, profile);
+    saveData(data);
+    invalidateInsuranceResults();
+  } catch (err) { alert(err.message); return; }
+  alert('投保設定已保存。');
 }
 
 function openLeaveModal(id) {
@@ -3358,6 +3515,8 @@ function buildPayrollSnapshot(emp, year, month, live = false) {
       hasInsuranceOverride,
       insuranceOtherDeductions,
       insuranceSource: payroll.insurance.source,
+      ...(payroll.insurance.source === 'versioned' ? { insurancePending: payroll.insurance.pending,
+        insuranceDetail: payroll.insurance.sources } : {}),
       deductions,
       grossBeforeDeduction,
       netPay,
@@ -3375,6 +3534,24 @@ function buildPayrollSnapshots(year, month, empIdFilter) {
   if (saved) return saved.revisions[saved.revisions.length - 1].snapshots.filter(item => !empIdFilter || item.emp.id === empIdFilter);
   const emps = getEmployeesForMonth(year, month).filter(emp => !empIdFilter || emp.id === empIdFilter);
   return emps.map(emp => buildPayrollSnapshot(emp, year, month));
+}
+
+function pendingInsuranceMessages(snapshots) {
+  return snapshots.flatMap(item => Object.values(item.summary.insurancePending || {}).map(message => `${item.emp.name}｜${message}`));
+}
+
+function assertInsuranceReviewed(snapshots) {
+  const pending = pendingInsuranceMessages(snapshots);
+  if (pending.length) throw new Error(`有 ${pending.length} 項保險待核對，不可鎖定、列印或匯出。請先設定申報級距或填當月覆寫。\n${pending.slice(0, 8).join('\n')}`);
+}
+
+function insuranceSourceText(summary) {
+  if (summary.insuranceSource === 'versioned') return '版本參考表／當月覆寫';
+  return summary.insuranceSource === 'table' ? '參考表' : '手動';
+}
+
+function versionedInsuranceDetailText(summary) {
+  return Object.entries(summary.insuranceDetail || {}).map(([kind, value]) => `${INSURANCE_KINDS[kind].label}：${value.description}`).join('；');
 }
 
 function getPayrollSummaryTotals(snapshots) {
@@ -3635,6 +3812,11 @@ function renderReports() {
   const snapshots = buildPayrollSnapshots(year, month, empIdFilter);
   const anomalies = detectMonthlyAnomalies(year, month, empIdFilter);
 
+  const pending = pendingInsuranceMessages(snapshots);
+  if (pending.length) {
+    document.getElementById('reportResult').innerHTML = `<div class="alert alert-warning">保險待核對，未顯示正式薪資報表。請使用上方月結調整。<ul>${pending.map(text => `<li>${escapeHtmlAttr(text)}</li>`).join('')}</ul></div>`;
+    return;
+  }
   const totalNet = snapshots.reduce((sum, item) => sum + item.summary.netPay, 0);
   const totalOtPay = snapshots.reduce((sum, item) => sum + item.summary.overtimePay, 0);
   const totalLeaveDays = snapshots.reduce((sum, item) => sum + item.summary.leaveDays, 0);
@@ -3855,7 +4037,7 @@ function buildPayslipPrintHtml(snapshot) {
               ${snapshot.summary.mealDeduction > 0 ? `<tr><td>伙食代墊</td><td class="amount">${fmtN(snapshot.summary.mealDeduction)} 元</td></tr>` : ''}
               ${snapshot.summary.otherExpense > 0 ? `<tr><td>其他費用</td><td class="amount">${fmtN(snapshot.summary.otherExpense)} 元</td></tr>` : ''}
               ${snapshot.summary.specialDeduction > 0 ? `<tr><td>薪資減項</td><td class="amount">${fmtN(snapshot.summary.specialDeduction)} 元</td></tr>` : ''}
-              <tr><td>勞保</td><td class="amount">${fmtN(snapshot.summary.labor)} 元</td></tr>
+              <tr><td>${snapshot.summary.insuranceSource === 'versioned' ? '勞保／就保項目' : '勞保'}</td><td class="amount">${fmtN(snapshot.summary.labor)} 元</td></tr>
               <tr><td>健保</td><td class="amount">${fmtN(snapshot.summary.health)} 元</td></tr>
               ${snapshot.summary.hasDisabilitySubsidy ? `<tr><td>身障補助</td><td class="amount text-success">${snapshot.summary.disabilityLabel}｜勞保減 ${fmtN(snapshot.summary.subsidyLabor)} / 健保減 ${fmtN(snapshot.summary.subsidyHealth)}</td></tr>` : ''}
               <tr><td>勞退提繳</td><td class="amount">${fmtN(snapshot.summary.retirement || 0)} 元</td></tr>
@@ -3917,6 +4099,7 @@ function printPayslips() {
     return;
   }
 
+  try { assertInsuranceReviewed(snapshots); } catch (err) { alert(err.message); return; }
   const html = snapshots.map(buildPayslipPrintHtml).join('');
   const printWindow = window.open('', '_blank', 'width=1024,height=900');
   if (!printWindow) {
@@ -3933,8 +4116,10 @@ function printPayslips() {
 
 function buildReportWorkbookData(year, month, empIdFilter) {
   const snapshots = buildPayrollSnapshots(year, month, empIdFilter);
+  assertInsuranceReviewed(snapshots);
   const anomalies = detectMonthlyAnomalies(year, month, empIdFilter);
   const sheetNames = ['薪資總表', '薪資單', '出勤明細', '異常清單'];
+  const includesVersionedInsurance = snapshots.some(item => item.summary.insuranceDetail);
 
   const sheets = {
     '薪資總表': snapshots.map(item => ({
@@ -3944,7 +4129,8 @@ function buildReportWorkbookData(year, month, empIdFilter) {
       到職日: item.emp.start || '',
       離職日: item.emp.leaveDate || '',
       未足月說明: item.summary.isPartialBase ? `${item.summary.partialLabel} ${item.summary.partialWorkDays} 天` : '',
-      保險來源: item.summary.insuranceSource === 'table' ? '參考表' : '手動',
+      保險來源: insuranceSourceText(item.summary),
+      ...(includesVersionedInsurance ? { 保險版本及級距: versionedInsuranceDetailText(item.summary) } : {}),
       身障等級: item.summary.disabilityLabel,
       底薪工資: item.summary.baseAmount,
       固定加給: item.summary.bonus,
@@ -3975,7 +4161,8 @@ function buildReportWorkbookData(year, month, empIdFilter) {
       到職日: item.emp.start || '',
       離職日: item.emp.leaveDate || '',
       未足月說明: item.summary.isPartialBase ? `${item.summary.partialLabel} ${item.summary.partialWorkDays} 天` : '',
-      保險來源: item.summary.insuranceSource === 'table' ? '參考表' : '手動',
+      保險來源: insuranceSourceText(item.summary),
+      ...(includesVersionedInsurance ? { 保險版本及級距: versionedInsuranceDetailText(item.summary) } : {}),
       身障等級: item.summary.disabilityLabel,
       出勤天數: item.summary.attendanceDays,
       遲到分鐘: item.summary.tardinessMinutes,
@@ -4096,7 +4283,9 @@ function buildXlsxBytes(sheetNames, sheets) {
 
 function exportReportsXlsx() {
   const { year, month, empIdFilter } = getCurrentReportSelection();
-  const workbookData = buildReportWorkbookData(year, month, empIdFilter);
+  let workbookData;
+  try { workbookData = buildReportWorkbookData(year, month, empIdFilter); }
+  catch (err) { alert(err.message); return; }
   const bytes = buildXlsxBytes(workbookData.sheetNames, workbookData.sheets);
   const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
@@ -4118,6 +4307,7 @@ function calculatePayroll() {
   if (!snapshots.length) { document.getElementById('payrollResult').innerHTML =
     '<div class="alert alert-warning">本月沒有可結算的員工資料</div>'; return; }
   const payrollTotals = getPayrollSummaryTotals(snapshots);
+  const pending = pendingInsuranceMessages(snapshots);
   const settlement = getData().payrollSettlements.find(item => item.month === monthVal);
   document.getElementById('settlementStatus').textContent = settlement
     ? `${monthVal}｜${settlement.status === 'locked' ? '已保存並鎖定' : '已重新開啟'}｜${settlement.revisions.length} 個保存版本`
@@ -4131,6 +4321,7 @@ function calculatePayroll() {
       <i class="bi bi-calendar2-check me-1"></i>
       <strong>${y} 年 ${m} 月</strong> 薪資結算報表
     </div>
+    ${pending.length ? '<div class="alert alert-warning">保險尚待核對，不能鎖定或輸出正式薪資。請設定申報級距或至報表中心填當月保險覆寫。</div>' : ''}
     <div class="row g-2 mb-3">
       <div class="col-6 col-md-3">
         <div class="stat-card blue">
@@ -4141,7 +4332,7 @@ function calculatePayroll() {
       <div class="col-6 col-md-3">
         <div class="stat-card green">
           <div class="stat-label">全體實發薪資總額</div>
-          <div class="stat-value">${fmtN(payrollTotals.netPay)} 元</div>
+          <div class="stat-value">${pending.length ? '待核對' : `${fmtN(payrollTotals.netPay)} 元`}</div>
         </div>
       </div>
       <div class="col-6 col-md-3">
@@ -4153,7 +4344,7 @@ function calculatePayroll() {
       <div class="col-6 col-md-3">
         <div class="stat-card red">
           <div class="stat-label">扣款合計</div>
-          <div class="stat-value">${fmtN(payrollTotals.deductions)} 元</div>
+          <div class="stat-value">${pending.length ? '待核對' : `${fmtN(payrollTotals.deductions)} 元`}</div>
         </div>
       </div>
     </div>`;
@@ -4162,8 +4353,13 @@ function calculatePayroll() {
     const emp = snapshot.emp;
     const p = snapshot.payroll;
     const summary = snapshot.summary;
+    const employeePending = summary.insurancePending || {};
+    const netLabel = Object.keys(employeePending).length ? '待核對' : `${fmtN(summary.netPay)} 元`;
     const recs = p.details.map(item => item.rec);
-    const insuranceNote = p.insurance.source === 'table'
+    const insuranceNote = p.insurance.source === 'versioned'
+      ? `<div class="alert alert-light border py-1 px-2 small mt-2 mb-2">${escapeHtmlAttr(versionedInsuranceDetailText(summary))}
+         ${Object.values(summary.insurancePending || {}).map(text => `<div class="text-danger">${escapeHtmlAttr(text)}</div>`).join('')}</div>`
+      : p.insurance.source === 'table'
       ? `<div class="alert alert-light border py-1 px-2 small mt-2 mb-2">
           <i class="bi bi-receipt me-1 text-primary"></i><strong>套用參考表</strong>：${describeInsuranceRate(p.insurance.rate)}
         </div>`
@@ -4203,7 +4399,7 @@ function calculatePayroll() {
             ${emp.type==='monthly'?'月薪':'時薪'}</span>
           <span class="text-muted small ms-2">出勤 ${recs.length} 天</span>
         </span>
-        <span class="net-pay">實發 ${fmtN(summary.netPay)} 元</span>
+        <span class="net-pay">實發 ${netLabel}</span>
       </div>
       <div class="card-body">
         ${partialNote}
@@ -4272,13 +4468,13 @@ function calculatePayroll() {
             ${p.totalOtPay>0 ? `<tr><td class="text-muted">加班費</td><td class="text-success">+${fmtN(p.totalOtPay)} 元</td></tr>` : ''}
             <tr><td class="text-muted">應發合計（稅前）</td>
               <td class="fw-bold">${fmtN(summary.grossBeforeDeduction)} 元</td></tr>
-            <tr><td class="text-muted">勞保扣款${p.insurance.source === 'table' ? '<br><small>參考表</small>' : ''}</td>
-              <td class="text-danger">−${fmtN(summary.labor||0)} 元</td></tr>
+            <tr><td class="text-muted">${p.insurance.source === 'versioned' ? '勞保＋就保項目' : '勞保扣款'}${p.insurance.source === 'table' ? '<br><small>參考表</small>' : ''}</td>
+              <td class="text-danger">${employeePending.labor ? '待核對' : `−${fmtN(summary.labor || 0)} 元`}</td></tr>
             <tr><td class="text-muted">健保扣款${p.insurance.source === 'table' ? '<br><small>參考表</small>' : ''}</td>
-              <td class="text-danger">−${fmtN(summary.health||0)} 元</td></tr>
+              <td class="text-danger">${employeePending.health ? '待核對' : `−${fmtN(summary.health || 0)} 元`}</td></tr>
             ${summary.hasDisabilitySubsidy ? `<tr><td class="text-muted">身障補助</td><td class="text-success">${summary.disabilityLabel}｜勞保減 ${fmtN(summary.subsidyLabor)} / 健保減 ${fmtN(summary.subsidyHealth)}</td></tr>` : ''}
-            ${summary.retirement > 0 ? `<tr><td class="text-muted">勞退提繳${p.insurance.source === 'table' ? '<br><small>參考表</small>' : ''}</td>
-              <td class="text-info">${fmtN(summary.retirement||0)} 元</td></tr>` : ''}
+            ${summary.retirement > 0 || employeePending.retirement ? `<tr><td class="text-muted">勞退提繳${p.insurance.source === 'table' ? '<br><small>參考表</small>' : ''}</td>
+              <td class="text-info">${employeePending.retirement ? '待核對' : `${fmtN(summary.retirement || 0)} 元`}</td></tr>` : ''}
             ${(summary.other||0)>0 ? `<tr><td class="text-muted">其他扣款</td><td class="text-danger">−${fmtN(summary.other||0)} 元</td></tr>` : ''}
             ${p.totalCompLeave > 0 ? `<tr><td class="text-muted">補休累計（本月）</td>
               <td class="text-info fw-bold">${p.totalCompLeave} 小時</td></tr>` : ''}
@@ -4286,7 +4482,7 @@ function calculatePayroll() {
             ${emp.note ? `<tr><td class="text-muted">備註 / 特殊條件</td><td class="small text-secondary">${emp.note}</td></tr>` : ''}
             <tr class="table-primary">
               <td class="fw-bold">實發薪資</td>
-              <td class="fw-bold text-primary fs-6">${fmtN(summary.netPay)} 元</td></tr>
+              <td class="fw-bold text-primary fs-6">${netLabel}</td></tr>
           </tbody>
         </table>
 
@@ -4467,9 +4663,9 @@ function resetCompanyRulesToTaiwanDefault() {
 //  BACKUP
 // =============================================
 function exportData() {
-  const d = getData();
+  const d = normalizeData(getData());
   const now = new Date();
-  const fname = `出勤資料備份_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.json`;
+  const fname = `出勤資料備份_v2.4_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.json`;
   const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -4477,23 +4673,31 @@ function exportData() {
   URL.revokeObjectURL(url);
 }
 
-function importData(input) {
+function importData(input, migrate = false) {
   const file = input.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = e => {
     try {
-      const data = validateImportData(JSON.parse(e.target.result));
-      const months = [...new Set([...data.attendance, ...data.leaveRecs].map(r => r.date.slice(0, 7)))].sort();
-      const description = `員工 ${data.employees.length} 人；出勤 ${data.attendance.length} 筆；假勤 ${data.leaveRecs.length} 筆；月結 ${data.payrollSettlements.length} 個；月份 ${months.join(', ') || '無出勤假勤'}`;
+      const raw = JSON.parse(e.target.result.replace(/^\uFEFF/, ''));
+      const data = migrate ? prepareLegacyMigration(raw) : validateImportData(raw);
+      if (!migrate && raw.workspaceVersion !== 4) throw new Error('舊版備份請使用「從 v2.3 移轉」；還原入口只接收新版備份。');
+      const months = [...new Set([...data.attendance, ...data.leaveRecs].map(r => r.date.slice(0, 7))
+        .concat(data.payrollSettlements.map(item => item.month)))].sort();
+      const revisions = data.payrollSettlements.reduce((sum, item) => sum + item.revisions.length, 0);
+      const description = `員工 ${data.employees.length} 人；出勤 ${data.attendance.length} 筆；假勤 ${data.leaveRecs.length} 筆；月結 ${data.payrollSettlements.length} 個／${revisions} 個修訂版；舊參考列 ${data.insuranceRates.length} 筆；月份 ${months.join(', ') || '無紀錄'}`;
       const preview = document.getElementById('importPreview');
       preview.textContent = description;
       preview.classList.remove('d-none');
-      if (!confirm(`匯入預覽：${description}\n將覆蓋現有資料，並保留一份匯入前復原資料。確定繼續？`)) return;
-      if (confirm('是否先下載現有 JSON 備份？')) exportData();
-      applyImportedData(data);
+      const consequence = migrate ? '只會在空白新版工作區建立副本，不寫入原版。' : '將覆蓋新版資料，並保留一份匯入前復原資料。';
+      if (!confirm(`匯入預覽：${description}\n${consequence} 確定繼續？`)) return;
+      if (migrate) applyLegacyMigration(raw);
+      else {
+        if (confirm('是否先下載現有新版 JSON 備份？')) exportData();
+        applyImportedData(data);
+      }
       refreshAfterImport();
-      alert('匯入成功，可使用「復原上次匯入前資料」還原。');
+      alert(migrate ? '移轉完成。請核對舊月結後匯出新版備份。' : '還原成功，可使用「復原上次匯入前資料」。');
     } catch (err) {
       alert(`匯入未完成：${err.message}`);
     } finally { input.value = ''; }
@@ -4562,6 +4766,7 @@ function savePayrollSettlement(year, month, reason = '') {
   if (settlement && settlement.status === 'locked') throw new Error('此月份已鎖定，請先重新開啟。');
   const snapshots = getEmployeesForMonth(year, month).map(emp => buildPayrollSnapshot(emp, year, month, true));
   if (!snapshots.length) throw new Error('本月沒有可結算的員工資料。');
+  assertInsuranceReviewed(snapshots);
   if (!settlement) {
     settlement = { month: monthKey, status: 'open', revisions: [], events: [] };
     data.payrollSettlements.push(settlement);
@@ -4611,10 +4816,13 @@ function validateImportData(raw) {
   for (const field of ['employees', 'attendance']) {
     if (!Array.isArray(raw[field])) throw new Error(`${field} 必須是陣列。`);
   }
-  for (const field of ['leaveRecs', 'holidayOverrides', 'insuranceRates', 'monthlyPayrollAdjustments', 'companyRuleVersions', 'payrollSettlements']) {
+  if (raw.workspaceVersion !== undefined && raw.workspaceVersion !== 4) throw new Error('不支援此備份版本。');
+  const optionalArrays = ['leaveRecs', 'holidayOverrides', 'insuranceRates', 'monthlyPayrollAdjustments', 'companyRuleVersions',
+    'payrollSettlements', 'insuranceRuleVersions', 'insuranceProfiles'];
+  for (const field of optionalArrays) {
     if (raw[field] !== undefined && !Array.isArray(raw[field])) throw new Error(`${field} 必須是陣列。`);
   }
-  for (const field of ['employees', 'attendance', 'leaveRecs', 'holidayOverrides', 'insuranceRates', 'monthlyPayrollAdjustments', 'companyRuleVersions', 'payrollSettlements']) {
+  for (const field of ['employees', 'attendance', ...optionalArrays]) {
     if ((raw[field] || []).some(item => !item || typeof item !== 'object' || Array.isArray(item))) throw new Error(`${field} 包含無效紀錄。`);
   }
   const data = normalizeData(raw);
@@ -4659,6 +4867,20 @@ function validateImportData(raw) {
       if (field === 'leaveRecs' && !Object.prototype.hasOwnProperty.call(DEFAULT_COMPANY_RULES.leaveDeductionMultipliers, record.type)) throw new Error('假別不正確。');
     }
   }
+  const insuranceKeys = new Set();
+  for (const rule of data.insuranceRuleVersions) {
+    validateInsuranceRule(rule);
+    const key = `${rule.kind}:${rule.effectiveMonth}`;
+    if (insuranceKeys.has(key)) throw new Error('備份包含重複的保險版本。');
+    insuranceKeys.add(key);
+  }
+  const profileKeys = new Set();
+  for (const profile of data.insuranceProfiles) {
+    validateInsuranceProfile(profile, data.employees);
+    const key = JSON.stringify([profile.empId, profile.effectiveMonth]);
+    if (profileKeys.has(key)) throw new Error('備份包含重複的員工投保設定。');
+    profileKeys.add(key);
+  }
   const ruleMonths = new Set();
   for (const version of data.companyRuleVersions) {
     if (!version || !validMonth(version.effectiveMonth) || ruleMonths.has(version.effectiveMonth) || !version.rules || typeof version.rules !== 'object') throw new Error('公司規則版本格式不正確。');
@@ -4680,6 +4902,19 @@ function validateImportData(raw) {
     }
   }
   return data;
+}
+
+function prepareLegacyMigration(raw) {
+  if (localStorage.getItem(STORAGE_KEY) !== null) throw new Error('新版已有資料。移轉只允許在空白工作區，請勿覆蓋現有資料。');
+  if (raw && (Object.hasOwn(raw, 'workspaceVersion') || Object.hasOwn(raw, 'insuranceRuleVersions') || Object.hasOwn(raw, 'insuranceProfiles')))
+    throw new Error('請選 v2.3 匯出的原始 JSON；新版備份請使用匯入還原。');
+  return validateImportData(raw);
+}
+
+function applyLegacyMigration(raw) {
+  prepareLegacyMigration(raw);
+  // Preserve original records and write once, to the new namespace only.
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...raw, workspaceVersion: 4, insuranceRuleVersions: [], insuranceProfiles: [] }));
 }
 
 function applyImportedData(raw) {
@@ -4780,6 +5015,9 @@ function init() {
   renderHolidayOverrides();
   renderRulesSettings();
   renderReports();
+  resetInsuranceDraft();
+  for (const id of ['insVersionMonth', 'insVersionName', 'insVersionSource', 'insVersionExpected', 'insVersionPaste'])
+    insuranceEl(id).addEventListener('input', clearInsuranceDraftPreview);
 
   // Show first tab
   document.getElementById('tab-employees').classList.remove('d-none');

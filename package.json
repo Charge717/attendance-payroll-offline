@@ -1,6 +1,6 @@
 {
   "name": "attendance-payroll-offline",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": false,
   "description": "Offline-first attendance and payroll tool with a tested Taiwan payroll preset and configurable rules.",
   "scripts": {
@@ -8,7 +8,8 @@
     "check": "node scripts/check-app.js && node --check tests/payroll-calculation.test.js",
     "i18n:audit": "node scripts/i18n-audit.js",
     "privacy:audit": "node scripts/privacy-audit.js",
-    "release:audit": "node scripts/release-audit.js"
+    "release:audit": "node scripts/release-audit.js",
+    "test:browser": "node scripts/browser-insurance-smoke.js"
   },
   "keywords": [
     "attendance",
